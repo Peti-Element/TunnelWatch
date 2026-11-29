@@ -2,6 +2,10 @@
     <string name="app_name">TunnelWatch</string>
 
     <string name="gateways_title">Gateways</string>
+    <string name="gateways_subtitle">Saved connections and device availability</string>
+    <string name="gateways_saved">Saved gateways</string>
+    <string name="gateways_choose">Choose a gateway to connect</string>
+    <string name="gateway_add_button">+ Add gateway</string>
     <string name="gateways_empty_title">No saved gateways</string>
     <string name="gateways_empty_message">Add a gateway to connect to a machine.</string>
     <string name="gateway_add">Add gateway</string>
@@ -19,4 +23,5 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
 </resources>

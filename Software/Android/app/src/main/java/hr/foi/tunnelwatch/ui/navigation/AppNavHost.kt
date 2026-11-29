@@ -31,7 +31,7 @@ fun AppNavHost(container: AppContainer) {
             GatewayListScreen(
                 viewModel = viewModel,
                 onAddClick = { navController.navigate(Routes.gatewayForm()) },
-                onGatewayClick = { id -> navController.navigate(Routes.gatewayForm(id)) },
+                onEditClick = { id -> navController.navigate(Routes.gatewayForm(id)) },
             )
         }
         composable(

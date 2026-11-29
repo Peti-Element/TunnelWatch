@@ -1,20 +1,20 @@
 package hr.foi.tunnelwatch.ui.gateways
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,29 +38,29 @@ import hr.foi.tunnelwatch.domain.Gateway
 fun GatewayListScreen(
     viewModel: GatewayListViewModel,
     onAddClick: () -> Unit,
-    onGatewayClick: (Long) -> Unit,
+    onEditClick: (Long) -> Unit,
 ) {
     val gateways by viewModel.gateways.collectAsState()
     // Gateway za koji je otvoren dijalog brisanja; null = dijalog zatvoren
     var gatewayToDelete by remember { mutableStateOf<Gateway?>(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.gateways_title)) }) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAddClick) {
-                Text(stringResource(R.string.gateway_add))
-            }
-        },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
     ) { padding ->
         val list = gateways
-        when {
-            list == null -> Unit
-            list.isEmpty() -> EmptyState(Modifier.padding(padding))
-            else -> LazyColumn(contentPadding = padding) {
-                items(list, key = { it.id }) { gateway ->
-                    GatewayItem(
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(padding),
+        ) {
+            item { Header(onAddClick = onAddClick) }
+            when {
+                list == null -> Unit
+                list.isEmpty() -> item { EmptyState() }
+                else -> items(list, key = { it.id }) { gateway ->
+                    GatewayCard(
                         gateway = gateway,
-                        onClick = { onGatewayClick(gateway.id) },
+                        onEditClick = { onEditClick(gateway.id) },
                         onDeleteClick = { gatewayToDelete = gateway },
                     )
                 }
@@ -87,23 +87,52 @@ fun GatewayListScreen(
 }
 
 @Composable
-private fun GatewayItem(gateway: Gateway, onClick: () -> Unit, onDeleteClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(gateway.displayName) },
-        supportingContent = { Text("${gateway.address}:${gateway.port}") },
-        trailingContent = {
-            TextButton(onClick = onDeleteClick) { Text(stringResource(R.string.delete)) }
-        },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
-    HorizontalDivider()
+private fun Header(onAddClick: () -> Unit) {
+    Column {
+        Text(stringResource(R.string.gateways_title), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            stringResource(R.string.gateways_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.gateways_saved), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.gateways_choose),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            OutlinedButton(onClick = onAddClick) { Text(stringResource(R.string.gateway_add_button)) }
+        }
+    }
+}
+
+// Mjesto za oznaku Online/Offline i Open dashboard ostaje u kartici za sljedeće zadatke
+@Composable
+private fun GatewayCard(gateway: Gateway, onEditClick: () -> Unit, onDeleteClick: () -> Unit) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
+            Text(gateway.displayName, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "${gateway.address} : ${gateway.port}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row {
+                TextButton(onClick = onEditClick) { Text(stringResource(R.string.edit)) }
+                TextButton(onClick = onDeleteClick) { Text(stringResource(R.string.delete)) }
+            }
+        }
+    }
 }
 
 @Composable
-private fun EmptyState(modifier: Modifier = Modifier) {
+private fun EmptyState() {
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.gateways_empty_title), style = MaterialTheme.typography.titleMedium)
