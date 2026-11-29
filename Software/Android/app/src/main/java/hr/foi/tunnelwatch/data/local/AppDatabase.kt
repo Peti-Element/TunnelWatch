@@ -7,12 +7,13 @@ import androidx.room.RoomDatabase
 
 /**
  * Jedna zajednička Room baza aplikacije. Kasnije ovdje dolaze i omiljeni signali:
- * nova entiteta u listi + povećanje version.
+ * nova entiteta u listi + povećanje version + migracija (npr. @AutoMigration(from = 1, to = 2)).
+ * Shema svake verzije sprema se u app/schemas/ i commita se.
  */
 @Database(
     entities = [GatewayEntity::class],
     version = 1,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
 

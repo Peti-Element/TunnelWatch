@@ -19,11 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import hr.foi.tunnelwatch.R
 import hr.foi.tunnelwatch.domain.GatewayFieldError
+import hr.foi.tunnelwatch.ui.theme.TunnelWatchTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GatewayFormScreen(viewModel: GatewayFormViewModel, onDone: () -> Unit) {
     val state = viewModel.state
@@ -33,6 +34,27 @@ fun GatewayFormScreen(viewModel: GatewayFormViewModel, onDone: () -> Unit) {
         if (state.isSaved) onDone()
     }
 
+    GatewayFormContent(
+        state = state,
+        onNameChange = viewModel::onNameChange,
+        onAddressChange = viewModel::onAddressChange,
+        onPortChange = viewModel::onPortChange,
+        onSave = viewModel::save,
+        onCancel = onDone,
+    )
+}
+
+/** Bez ViewModela, pa se može prikazati u @Preview. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GatewayFormContent(
+    state: GatewayFormState,
+    onNameChange: (String) -> Unit,
+    onAddressChange: (String) -> Unit,
+    onPortChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+) {
     val title = if (state.isEditing) R.string.gateway_edit_title else R.string.gateway_add
 
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(title)) }) }) { padding ->
@@ -42,14 +64,14 @@ fun GatewayFormScreen(viewModel: GatewayFormViewModel, onDone: () -> Unit) {
         ) {
             OutlinedTextField(
                 value = state.name,
-                onValueChange = viewModel::onNameChange,
+                onValueChange = onNameChange,
                 label = { Text(stringResource(R.string.gateway_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = state.address,
-                onValueChange = viewModel::onAddressChange,
+                onValueChange = onAddressChange,
                 label = { Text(stringResource(R.string.gateway_address)) },
                 singleLine = true,
                 isError = state.addressError != null,
@@ -59,7 +81,7 @@ fun GatewayFormScreen(viewModel: GatewayFormViewModel, onDone: () -> Unit) {
             )
             OutlinedTextField(
                 value = state.port,
-                onValueChange = viewModel::onPortChange,
+                onValueChange = onPortChange,
                 label = { Text(stringResource(R.string.gateway_port)) },
                 singleLine = true,
                 isError = state.portError != null,
@@ -71,8 +93,8 @@ fun GatewayFormScreen(viewModel: GatewayFormViewModel, onDone: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                TextButton(onClick = onDone) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = viewModel::save, enabled = !state.isSaving) { Text(stringResource(R.string.save)) }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+                Button(onClick = onSave, enabled = !state.isSaving) { Text(stringResource(R.string.save)) }
             }
         }
     }
@@ -86,3 +108,29 @@ private fun errorText(error: GatewayFieldError): String = stringResource(
         GatewayFieldError.PORT_OUT_OF_RANGE -> R.string.error_port_out_of_range
     }
 )
+
+@Preview(showBackground = true)
+@Composable
+private fun GatewayFormPreview() {
+    TunnelWatchTheme {
+        GatewayFormContent(
+            state = GatewayFormState(name = "Excavator A", address = "192.168.0.100"),
+            onNameChange = {}, onAddressChange = {}, onPortChange = {}, onSave = {}, onCancel = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun GatewayFormErrorsPreview() {
+    TunnelWatchTheme {
+        GatewayFormContent(
+            state = GatewayFormState(
+                port = "70000",
+                addressError = GatewayFieldError.ADDRESS_EMPTY,
+                portError = GatewayFieldError.PORT_OUT_OF_RANGE,
+            ),
+            onNameChange = {}, onAddressChange = {}, onPortChange = {}, onSave = {}, onCancel = {},
+        )
+    }
+}

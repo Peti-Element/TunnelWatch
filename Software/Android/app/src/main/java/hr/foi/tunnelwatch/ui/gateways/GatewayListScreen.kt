@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,25 +28,43 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hr.foi.tunnelwatch.R
 import hr.foi.tunnelwatch.domain.Gateway
+import hr.foi.tunnelwatch.ui.theme.TunnelWatchTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GatewayListScreen(
     viewModel: GatewayListViewModel,
     onAddClick: () -> Unit,
     onEditClick: (Long) -> Unit,
 ) {
-    val gateways by viewModel.gateways.collectAsState()
+    val gateways by viewModel.gateways.collectAsStateWithLifecycle()
+    GatewayListContent(
+        gateways = gateways,
+        onAddClick = onAddClick,
+        onEditClick = onEditClick,
+        onDeleteConfirm = viewModel::delete,
+    )
+}
+
+/** Bez ViewModela, pa se može prikazati u @Preview s lažnim podacima. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GatewayListContent(
+    gateways: List<Gateway>?,
+    onAddClick: () -> Unit,
+    onEditClick: (Long) -> Unit,
+    onDeleteConfirm: (Gateway) -> Unit,
+) {
     // Gateway za koji je otvoren dijalog brisanja; null = dijalog zatvoren
     var gatewayToDelete by remember { mutableStateOf<Gateway?>(null) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
     ) { padding ->
-        val list = gateways
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -55,9 +72,9 @@ fun GatewayListScreen(
         ) {
             item { Header(onAddClick = onAddClick) }
             when {
-                list == null -> Unit
-                list.isEmpty() -> item { EmptyState() }
-                else -> items(list, key = { it.id }) { gateway ->
+                gateways == null -> Unit
+                gateways.isEmpty() -> item { EmptyState() }
+                else -> items(gateways, key = { it.id }) { gateway ->
                     GatewayCard(
                         gateway = gateway,
                         onEditClick = { onEditClick(gateway.id) },
@@ -75,7 +92,7 @@ fun GatewayListScreen(
             text = { Text(stringResource(R.string.gateway_delete_message, gateway.displayName)) },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.delete(gateway)
+                    onDeleteConfirm(gateway)
                     gatewayToDelete = null
                 }) { Text(stringResource(R.string.delete)) }
             },
@@ -138,5 +155,29 @@ private fun EmptyState() {
         Text(stringResource(R.string.gateways_empty_title), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.gateways_empty_message), textAlign = TextAlign.Center)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun GatewayListPreview() {
+    TunnelWatchTheme {
+        GatewayListContent(
+            gateways = listOf(
+                Gateway(id = 1, name = "Excavator A", address = "192.168.0.100"),
+                Gateway(id = 2, name = "Loader B", address = "192.168.0.101"),
+            ),
+            onAddClick = {},
+            onEditClick = {},
+            onDeleteConfirm = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun GatewayListEmptyPreview() {
+    TunnelWatchTheme {
+        GatewayListContent(gateways = emptyList(), onAddClick = {}, onEditClick = {}, onDeleteConfirm = {})
     }
 }
