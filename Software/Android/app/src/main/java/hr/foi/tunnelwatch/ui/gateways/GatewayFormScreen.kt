@@ -72,7 +72,7 @@ fun GatewayFormScreen(viewModel: GatewayFormViewModel, onDone: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
                 TextButton(onClick = onDone) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = viewModel::save) { Text(stringResource(R.string.save)) }
+                Button(onClick = viewModel::save, enabled = !state.isSaving) { Text(stringResource(R.string.save)) }
             }
         }
     }

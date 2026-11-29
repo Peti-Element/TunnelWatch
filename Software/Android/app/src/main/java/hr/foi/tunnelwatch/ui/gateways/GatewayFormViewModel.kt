@@ -19,6 +19,7 @@ data class GatewayFormState(
     val addressError: GatewayFieldError? = null,
     val portError: GatewayFieldError? = null,
     val isEditing: Boolean = false,
+    val isSaving: Boolean = false,
     val isSaved: Boolean = false,
 )
 
@@ -59,11 +60,15 @@ class GatewayFormViewModel(
     }
 
     fun save() {
+        // Spriječava dvostruki insert ako se Save klikne više puta dok spremanje traje
+        if (state.isSaving || state.isSaved) return
+
         val result = GatewayValidator.validate(state.address, state.port)
         if (!result.isValid) {
             state = state.copy(addressError = result.addressError, portError = result.portError)
             return
         }
+        state = state.copy(isSaving = true)
         viewModelScope.launch {
             repository.save(
                 Gateway(
@@ -73,7 +78,7 @@ class GatewayFormViewModel(
                     port = requireNotNull(result.port),
                 )
             )
-            state = state.copy(isSaved = true)
+            state = state.copy(isSaving = false, isSaved = true)
         }
     }
 }
