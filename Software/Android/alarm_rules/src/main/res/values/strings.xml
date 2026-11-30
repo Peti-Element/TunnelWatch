@@ -15,6 +15,25 @@
     <string name="alarm_rules_delete_message">Pravilo „%1$s” bit će trajno obrisano.</string>
     <string name="alarm_rules_enabled">Uključeno</string>
 
+    <string name="alarm_rule_form_new_title">Novo pravilo</string>
+    <string name="alarm_rule_form_edit_title">Uredi pravilo</string>
+    <string name="alarm_rule_form_gateway">Uređaj</string>
+    <string name="alarm_rule_form_signal">Signal</string>
+    <string name="alarm_rule_form_operator">Uvjet</string>
+    <string name="alarm_rule_form_threshold">Prag</string>
+    <string name="alarm_rule_form_duration">Trajanje (s)</string>
+    <string name="alarm_rule_form_hysteresis">Histereza</string>
+    <string name="alarm_rule_form_severity">Ozbiljnost</string>
+    <string name="alarm_rule_form_repeat_suppression">Sprečavanje ponavljanja (s)</string>
+    <string name="alarm_rule_form_save">Spremi</string>
+    <string name="alarm_rule_form_save_error">Pravilo nije moguće spremiti. Pokušajte ponovno.</string>
+    <string name="alarm_rule_form_load_error">Pravilo nije moguće učitati. Možda je obrisano ili nema veze s poslužiteljem.</string>
+    <string name="alarm_rule_form_error_required">Obavezno polje</string>
+    <string name="alarm_rule_form_error_too_long">Tekst je predugačak</string>
+    <string name="alarm_rule_form_error_not_a_number">Upišite broj</string>
+    <string name="alarm_rule_form_error_not_a_whole_number">Upišite cijeli broj</string>
+    <string name="alarm_rule_form_error_negative">Vrijednost ne smije biti negativna</string>
+
     <string name="severity_info">Informacija</string>
     <string name="severity_warning">Upozorenje</string>
     <string name="severity_critical">Kritično</string>
