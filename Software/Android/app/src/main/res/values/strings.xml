@@ -24,4 +24,8 @@
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
     <string name="edit">Edit</string>
+
+
+    <string name="nav_gateways">Uređaji</string>
+    <string name="nav_alarm_rules">Pravila alarma</string>
 </resources>
