@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             TunnelWatchTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    DashboardScreen(
+                    LiveDashboardApp(
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

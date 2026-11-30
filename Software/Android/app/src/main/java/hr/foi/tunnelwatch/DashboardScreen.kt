@@ -59,6 +59,7 @@ val testSignals = listOf(
 
 @Composable
 fun DashboardScreen(
+    signals: List<SignalUi>,
     modifier: Modifier = Modifier
 ) {
     val favourites = remember {
@@ -69,7 +70,7 @@ fun DashboardScreen(
         mutableStateOf(false)
     }
 
-    val visibleSignals = testSignals
+    val visibleSignals = signals
         .filter {
             !showOnlyFavourites || it.id in favourites
         }
