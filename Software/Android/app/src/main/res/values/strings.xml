@@ -1,6 +1,12 @@
 <resources>
     <string name="app_name">TunnelWatch</string>
 
+    <string name="nav_gateways">Gateways</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_alarms">Alarms</string>
+    <string name="nav_more">More</string>
+    <string name="placeholder_coming_soon">Coming soon</string>
+
     <string name="gateways_title">Gateways</string>
     <string name="gateways_subtitle">Saved connections and device availability</string>
     <string name="gateways_saved">Saved gateways</string>
