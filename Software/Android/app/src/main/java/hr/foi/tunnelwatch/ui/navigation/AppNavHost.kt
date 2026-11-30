@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -27,6 +28,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import hr.foi.tunnelwatch.AppContainer
 import hr.foi.tunnelwatch.R
+import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmRuleFormPage
+import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmRulesPage
+import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRuleFormViewModel
+import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRulesViewModel
 import hr.foi.tunnelwatch.ui.common.PlaceholderScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormViewModel
@@ -36,15 +41,19 @@ import hr.foi.tunnelwatch.ui.gateways.GatewayListViewModel
 private object Routes {
     val GATEWAY_LIST = TopLevelDestination.GATEWAYS.route
     const val GATEWAY_FORM = "gateways/form?id={id}"
-    val ALARMS = TopLevelDestination.ALARMS.route
+    val ALARM_RULE_LIST = TopLevelDestination.ALARMS.route
+    const val ALARM_RULE_FORM = "alarm-rules/form?id={id}"
     val MORE = TopLevelDestination.MORE.route
 
     // Kartica Dashboard otvara "dashboard" (bez gatewaya), gumb Open dashboard otvara dashboard(id)
     const val DASHBOARD = "dashboard?gatewayId={gatewayId}"
 
     const val NO_ID = -1L
+    const val NO_RULE_ID = -1
 
     fun gatewayForm(id: Long? = null) = if (id == null) "gateways/form" else "gateways/form?id=$id"
+
+    fun alarmRuleForm(id: Int? = null) = if (id == null) "alarm-rules/form" else "alarm-rules/form?id=$id"
 
     fun dashboard(gatewayId: Long) = "dashboard?gatewayId=$gatewayId"
 }
@@ -79,7 +88,7 @@ fun AppNavHost(container: AppContainer) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
-    // Donja traka samo na glavnim ekranima, ne i na formi
+    // Donja traka samo na glavnim ekranima, ne i na formama
     val showBottomBar = TopLevelDestination.entries.any { currentDestination.isOn(it) }
 
     Scaffold(
@@ -136,7 +145,38 @@ fun AppNavHost(container: AppContainer) {
                 // Mjesto za dashboard ekran (PELEMENT-53); gatewayId je NO_ID ako gateway nije odabran
                 PlaceholderScreen(R.string.nav_dashboard)
             }
-            composable(Routes.ALARMS) { PlaceholderScreen(R.string.nav_alarms) }
+            composable(Routes.ALARM_RULE_LIST) { entry ->
+                val viewModel = viewModel { AlarmRulesViewModel(container.alarmRuleRepository) }
+                LaunchedEffect(Unit) { viewModel.load() }
+                AlarmRulesPage(
+                    state = viewModel.state,
+                    onAddRule = { entry.ifResumed { navController.navigate(Routes.alarmRuleForm()) } },
+                    onEditRule = { id -> entry.ifResumed { navController.navigate(Routes.alarmRuleForm(id)) } },
+                    onEnabledChange = viewModel::setEnabled,
+                    onDeleteRule = viewModel::delete,
+                    onRetry = viewModel::load,
+                    onActionFailedShown = viewModel::actionFailedShown,
+                )
+            }
+            composable(
+                route = Routes.ALARM_RULE_FORM,
+                arguments = listOf(navArgument("id") {
+                    type = NavType.IntType
+                    defaultValue = Routes.NO_RULE_ID
+                }),
+            ) { entry ->
+                val id = entry.arguments?.getInt("id")?.takeIf { it != Routes.NO_RULE_ID }
+                val viewModel = viewModel { AlarmRuleFormViewModel(container.alarmRuleRepository, id) }
+                AlarmRuleFormPage(
+                    state = viewModel.state,
+                    onFormChange = viewModel::onFormChange,
+                    onSave = viewModel::save,
+                    onCancel = { entry.ifResumed { navController.popBackStack() } },
+                    onSaved = { navController.popBackStack() },
+                    onRetryLoad = viewModel::load,
+                    onSaveFailedShown = viewModel::saveFailedShown,
+                )
+            }
             composable(Routes.MORE) { PlaceholderScreen(R.string.nav_more) }
         }
     }

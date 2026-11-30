@@ -12,6 +12,6 @@ enum class TopLevelDestination(
 ) {
     GATEWAYS("gateways", R.string.nav_gateways, R.drawable.ic_gateways),
     DASHBOARD("dashboard", R.string.nav_dashboard, R.drawable.ic_dashboard),
-    ALARMS("alarms", R.string.nav_alarms, R.drawable.ic_alarms),
+    ALARMS("alarm-rules", R.string.nav_alarms, R.drawable.ic_alarms),
     MORE("more", R.string.nav_more, R.drawable.ic_more),
 }
