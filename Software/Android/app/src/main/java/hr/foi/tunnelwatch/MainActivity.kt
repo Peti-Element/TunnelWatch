@@ -20,8 +20,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             TunnelWatchTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
+                    DashboardScreen(
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
