@@ -1,10 +1,11 @@
-package hr.foi.tunnelwatch.ws.repositories
+package hr.foi.tunnelwatch.ws
 
 import hr.foi.tunnelwatch.core.alarmrules.AlarmRule
 import hr.foi.tunnelwatch.core.alarmrules.AlarmSeverity
 import hr.foi.tunnelwatch.core.alarmrules.ComparisonOperator
 import hr.foi.tunnelwatch.ws.models.AlarmRuleRequestDto
 import hr.foi.tunnelwatch.ws.models.AlarmRuleResponseDto
+import hr.foi.tunnelwatch.ws.repositories.WsAlarmRuleRepository
 import hr.foi.tunnelwatch.ws.services.AlarmRulesService
 import kotlinx.coroutines.runBlocking
 import okhttp3.ResponseBody.Companion.toResponseBody
