@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "TunnelWatch"
 include(":app")
 include(":core")
+include(":ws")
