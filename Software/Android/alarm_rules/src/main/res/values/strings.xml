@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_rules_title">Pravila alarma</string>
+    <string name="alarm_rules_subtitle">Uvjeti pod kojima signal s uređaja pokreće alarm</string>
+    <string name="alarm_rules_new">+ Novo pravilo</string>
+    <string name="alarm_rules_empty_title">Nema pravila alarma</string>
+    <string name="alarm_rules_empty_message">Dodajte pravilo da biste dobili alarm kad signal prijeđe prag.</string>
+    <string name="alarm_rules_load_error">Pravila nije moguće učitati. Provjerite vezu s poslužiteljem.</string>
+    <string name="alarm_rules_action_error">Promjenu nije moguće spremiti. Pokušajte ponovno.</string>
+    <string name="alarm_rules_retry">Pokušaj ponovno</string>
+    <string name="alarm_rules_edit">Uredi</string>
+    <string name="alarm_rules_delete">Obriši</string>
+    <string name="alarm_rules_cancel">Odustani</string>
+    <string name="alarm_rules_delete_title">Obrisati pravilo?</string>
+    <string name="alarm_rules_delete_message">Pravilo „%1$s” bit će trajno obrisano.</string>
+    <string name="alarm_rules_enabled">Uključeno</string>
+
+    <string name="severity_info">Informacija</string>
+    <string name="severity_warning">Upozorenje</string>
+    <string name="severity_critical">Kritično</string>
+</resources>
