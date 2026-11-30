@@ -2,7 +2,7 @@
 <resources>
     <string name="alarm_rules_title">Pravila alarma</string>
     <string name="alarm_rules_subtitle">Uvjeti pod kojima signal s uređaja pokreće alarm</string>
-    <string name="alarm_rules_new">+ Novo pravilo</string>
+    <string name="alarm_rules_new">Novo pravilo</string>
     <string name="alarm_rules_empty_title">Nema pravila alarma</string>
     <string name="alarm_rules_empty_message">Dodajte pravilo da biste dobili alarm kad signal prijeđe prag.</string>
     <string name="alarm_rules_load_error">Pravila nije moguće učitati. Provjerite vezu s poslužiteljem.</string>
