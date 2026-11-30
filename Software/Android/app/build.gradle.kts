@@ -43,6 +43,9 @@ ksp {
 }
 
 dependencies {
+    implementation(project(":core"))
+    implementation(project(":ws"))
+    implementation(project(":alarm_rules"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
