@@ -53,18 +53,17 @@ val testSignals = listOf(
         "V",
         "14:32"
     )
-
-
 )
 
+// Glavni Dashboard
 @Composable
 fun DashboardScreen(
     signals: List<SignalUi>,
     favourites: Set<String>,
     onToggleFavourite: (String) -> Unit,
+    connectionStatusText: String,
     modifier: Modifier = Modifier
 ) {
-
     var showOnlyFavourites by remember {
         mutableStateOf(false)
     }
@@ -96,10 +95,10 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Trenutno odabrani stroj
+        // Trenutni CAN App i status veze
         MachineStatusCard(
-            machineName = "Excavator A",
-            connected = true
+            machineName = "CAN App (mock)",
+            statusText = connectionStatusText
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -131,7 +130,7 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Automatski prikaz signala u dva stupca
+        // Modularni prikaz signala u dva stupca
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize(),
@@ -229,12 +228,26 @@ fun SignalCard(
     }
 }
 
-// Kartica sa statusom stroja
+// Kartica koja prikazuje status WebSocket veze
 @Composable
 fun MachineStatusCard(
     machineName: String,
-    connected: Boolean
+    statusText: String
 ) {
+    val statusColor = when (statusText) {
+        "Povezano" ->
+            MaterialTheme.colorScheme.primary
+
+        "Greška veze" ->
+            MaterialTheme.colorScheme.error
+
+        "Čekanje podataka..." ->
+            MaterialTheme.colorScheme.tertiary
+
+        else ->
+            MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(10.dp),
@@ -256,11 +269,9 @@ fun MachineStatusCard(
             )
 
             Text(
-                text = if (connected)
-                    "Connected"
-                else
-                    "Disconnected",
-                style = MaterialTheme.typography.labelMedium
+                text = statusText,
+                style = MaterialTheme.typography.labelMedium,
+                color = statusColor
             )
         }
     }
