@@ -15,6 +15,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import android.util.Log
+import androidx.compose.ui.platform.LocalContext
+import hr.foi.tunnelwatch.data.FavouritesRepository
+import kotlinx.coroutines.launch
 
 // Pretvaranje podataka iz backenda u naš UI model
 fun LatestSignalDto.toSignalUi(): SignalUi {
@@ -48,6 +51,27 @@ fun LatestSignalDto.toSignalUi(): SignalUi {
 fun LiveDashboardApp(
     modifier: Modifier = Modifier
 ) {
+
+    val gatewayId = "tdce-sim"
+
+    val context = LocalContext.current.applicationContext
+
+    val favouritesRepository = remember(context) {
+        FavouritesRepository(context)
+    }
+
+    val favouritesFlow = remember(
+        favouritesRepository,
+        gatewayId
+    ) {
+        favouritesRepository.favouritesFor(gatewayId)
+    }
+
+    val favourites by favouritesFlow.collectAsState(
+        initial = emptySet()
+    )
+
+    val coroutineScope = rememberCoroutineScope()
     var signals by remember {
         mutableStateOf<List<SignalUi>>(emptyList())
     }
@@ -101,6 +125,15 @@ fun LiveDashboardApp(
 
         DashboardScreen(
             signals = signals,
+            favourites = favourites,
+            onToggleFavourite = { signalId ->
+                coroutineScope.launch {
+                    favouritesRepository.toggleFavourite(
+                        gatewayId,
+                        signalId
+                    )
+                }
+            },
             modifier = Modifier.weight(1f)
         )
     }

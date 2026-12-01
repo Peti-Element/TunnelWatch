@@ -60,11 +60,10 @@ val testSignals = listOf(
 @Composable
 fun DashboardScreen(
     signals: List<SignalUi>,
+    favourites: Set<String>,
+    onToggleFavourite: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val favourites = remember {
-        mutableStateListOf<String>()
-    }
 
     var showOnlyFavourites by remember {
         mutableStateOf(false)
@@ -148,11 +147,7 @@ fun DashboardScreen(
                     signal = signal,
                     isFavourite = signal.id in favourites,
                     onFavouriteClick = {
-                        if (signal.id in favourites) {
-                            favourites.remove(signal.id)
-                        } else {
-                            favourites.add(signal.id)
-                        }
+                        onToggleFavourite(signal.id)
                     }
                 )
             }
