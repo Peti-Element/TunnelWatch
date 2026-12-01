@@ -33,6 +33,7 @@ import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmRulesPage
 import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRuleFormViewModel
 import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRulesViewModel
 import hr.foi.tunnelwatch.ui.common.PlaceholderScreen
+import hr.foi.tunnelwatch.ui.common.rememberLocalNetworkAccess
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormViewModel
 import hr.foi.tunnelwatch.ui.gateways.GatewayListScreen
@@ -147,14 +148,15 @@ fun AppNavHost(container: AppContainer) {
             }
             composable(Routes.ALARM_RULE_LIST) { entry ->
                 val viewModel = viewModel { AlarmRulesViewModel(container.alarmRuleRepository) }
-                LaunchedEffect(Unit) { viewModel.load() }
+                val loadRules = rememberLocalNetworkAccess(onReady = viewModel::load)
+                LaunchedEffect(Unit) { loadRules() }
                 AlarmRulesPage(
                     state = viewModel.state,
                     onAddRule = { entry.ifResumed { navController.navigate(Routes.alarmRuleForm()) } },
                     onEditRule = { id -> entry.ifResumed { navController.navigate(Routes.alarmRuleForm(id)) } },
                     onEnabledChange = viewModel::setEnabled,
                     onDeleteRule = viewModel::delete,
-                    onRetry = viewModel::load,
+                    onRetry = loadRules,
                     onActionFailedShown = viewModel::actionFailedShown,
                 )
             }
