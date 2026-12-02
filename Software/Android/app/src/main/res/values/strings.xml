@@ -21,6 +21,9 @@
     <string name="gateway_port">Port</string>
     <string name="gateway_delete_title">Delete gateway?</string>
     <string name="gateway_delete_message">%1$s will be removed from saved gateways.</string>
+    <string name="gateway_status_checking">Checking…</string>
+    <string name="gateway_status_online">Online</string>
+    <string name="gateway_status_offline">Offline</string>
 
     <string name="error_address_empty">Address is required</string>
     <string name="error_port_not_number">Port must be a number</string>
