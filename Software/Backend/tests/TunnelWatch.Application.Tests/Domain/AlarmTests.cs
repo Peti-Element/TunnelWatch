@@ -1,0 +1,113 @@
+﻿using TunnelWatch.Domain.Alarms;
+
+namespace TunnelWatch.Application.Tests.Domain
+{
+    public class AlarmTests
+    {
+        private static readonly DateTimeOffset RaisedAt = new(2026, 12, 3, 10, 0, 0, TimeSpan.Zero);
+
+        private static Alarm CoolantAlarm() =>
+            new(7, "tdce-01", "engine_coolant_temperature", 96.5, AlarmSeverity.Critical, RaisedAt, false);
+
+        [Fact]
+        public void Constructor_ValidAlarm_IsActiveWithAllFields()
+        {
+            var alarm = CoolantAlarm();
+
+            Assert.Equal(7, alarm.RuleId);
+            Assert.Equal("tdce-01", alarm.GatewayId);
+            Assert.Equal("engine_coolant_temperature", alarm.SignalName);
+            Assert.Equal(96.5, alarm.Value);
+            Assert.Equal(AlarmSeverity.Critical, alarm.Severity);
+            Assert.Equal(RaisedAt, alarm.RaisedAt);
+            Assert.False(alarm.IsSimulated);
+            Assert.Equal(AlarmState.Active, alarm.State);
+            Assert.Null(alarm.ResolvedAt);
+        }
+
+        [Fact]
+        public void Constructor_SimulatedAlarm_IsMarkedAsSimulated()
+        {
+            var alarm = new Alarm(7, "tdce-sim", "engine_coolant_temperature", 96.5, AlarmSeverity.Critical, RaisedAt, true);
+
+            Assert.True(alarm.IsSimulated);
+        }
+
+        [Fact]
+        public void Constructor_TrimsGatewayAndSignal()
+        {
+            var alarm = new Alarm(7, " tdce-01 ", " engine_speed ", 1, AlarmSeverity.Info, RaisedAt, false);
+
+            Assert.Equal("tdce-01", alarm.GatewayId);
+            Assert.Equal("engine_speed", alarm.SignalName);
+        }
+
+        [Theory]
+        [InlineData("", "engine_speed")]
+        [InlineData("   ", "engine_speed")]
+        [InlineData("tdce-01", "")]
+        public void Constructor_EmptyGatewayOrSignal_Throws(string gatewayId, string signalName)
+        {
+            Assert.ThrowsAny<ArgumentException>(() => new Alarm(7, gatewayId, signalName, 1, AlarmSeverity.Info, RaisedAt, false));
+        }
+
+        [Theory]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        public void Constructor_ValueNotANumber_Throws(double value)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Alarm(7, "tdce-01", "engine_speed", value, AlarmSeverity.Info, RaisedAt, false));
+        }
+
+        [Fact]
+        public void Constructor_UnknownSeverity_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Alarm(7, "tdce-01", "engine_speed", 1, (AlarmSeverity)99, RaisedAt, false));
+        }
+
+        [Fact]
+        public void Resolve_ActiveAlarm_SetsStateAndTime()
+        {
+            var alarm = CoolantAlarm();
+            var resolvedAt = RaisedAt.AddMinutes(3);
+
+            alarm.Resolve(resolvedAt);
+
+            Assert.Equal(AlarmState.Resolved, alarm.State);
+            Assert.Equal(resolvedAt, alarm.ResolvedAt);
+        }
+
+        [Fact]
+        public void Resolve_AtRaiseTime_IsAllowed()
+        {
+            var alarm = CoolantAlarm();
+
+            alarm.Resolve(RaisedAt);
+
+            Assert.Equal(AlarmState.Resolved, alarm.State);
+        }
+
+        [Fact]
+        public void Resolve_AlreadyResolved_ThrowsAndKeepsFirstTime()
+        {
+            var alarm = CoolantAlarm();
+            var firstResolvedAt = RaisedAt.AddMinutes(3);
+            alarm.Resolve(firstResolvedAt);
+
+            Assert.Throws<InvalidOperationException>(() => alarm.Resolve(RaisedAt.AddMinutes(5)));
+
+            Assert.Equal(firstResolvedAt, alarm.ResolvedAt);
+        }
+
+        [Fact]
+        public void Resolve_BeforeRaiseTime_ThrowsAndStaysActive()
+        {
+            var alarm = CoolantAlarm();
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => alarm.Resolve(RaisedAt.AddSeconds(-1)));
+
+            Assert.Equal(AlarmState.Active, alarm.State);
+            Assert.Null(alarm.ResolvedAt);
+        }
+    }
+}
