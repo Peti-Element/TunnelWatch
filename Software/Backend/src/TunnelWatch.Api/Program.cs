@@ -23,6 +23,10 @@ builder.Services.AddScoped<IMachineSignalStore, MachineSignalStore>();
 builder.Services.AddScoped<IGatewayQueries, GatewayQueries>();
 builder.Services.AddScoped<IAlarmRuleRepository, AlarmRuleRepository>();
 
+// Uređaji čiji ID počinje nekim od ovih prefiksa šalju simulirane podatke, pa su i njihovi alarmi označeni kao simulirani.
+var simulatedGatewayPrefixes = builder.Configuration.GetSection("Alarms:SimulatedGatewayPrefixes").Get<string[]>() ?? [];
+builder.Services.AddSingleton(new SimulatedGatewayDetector(simulatedGatewayPrefixes));
+
 // Enumi u JSON-u kao tekst ("Critical", ">"), a ne kao brojevi.
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 // Iste postavke za OpenAPI dokument, da Swagger prikaže enume kao tekst (">", "Critical").
