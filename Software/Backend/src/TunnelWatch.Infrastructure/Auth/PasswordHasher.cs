@@ -5,6 +5,11 @@ using TunnelWatch.Domain.Users;
 namespace TunnelWatch.Infrastructure.Auth; 
 public class PasswordHasher : IPasswordHasher {
     private readonly PasswordHasher<User> _passwordHasher = new();
+
+    // static: PBKDF2 je namjerno spor, pa se računa jednom po procesu, ne po instanci.
+    private static readonly string Dummy = new PasswordHasher<User>().HashPassword(null!, Guid.NewGuid().ToString());
+    public string DummyHash => Dummy;
+
     public string HashPassword(string password) {
         // PasswordHasher<T> ne koristi user parametar, a pri stvaranju korisnika User još ne postoji.
         return _passwordHasher.HashPassword(null!, password); // Sadrži sol.

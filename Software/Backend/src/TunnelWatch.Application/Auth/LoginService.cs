@@ -17,6 +17,8 @@ public class LoginService {
     public async Task<LoginResult> LoginAsync(string username, string password, CancellationToken ct) {
         var user = await _userRepository.FindByUsernameAsync(username, ct);
         if (user is null) {
+            // Provjera lozinke se radi i kad korisnik ne postoji, da vrijeme odgovora ne otkriva postoji li račun.
+            _passwordHasher.VerifyPassword(password, _passwordHasher.DummyHash);
             return new LoginResult(false, null);
         }
         if (!_passwordHasher.VerifyPassword(password, user.PasswordHash)) {

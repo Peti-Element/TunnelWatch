@@ -52,12 +52,28 @@ public class LoginServiceTests {
         Assert.Equal("token-za-user", result.Token);
     }
 
+    [Fact]
+    public async Task Login_UnknownUser_StillVerifiesPassword() {
+        var repo = new FakeUserRepository();
+        var hasher = new FakePasswordHasher();
+        var service = new LoginService(repo, hasher, new FakeTokenService());
+
+        await service.LoginAsync("nepostoji", "password", CancellationToken.None);
+
+        Assert.Equal(1, hasher.VerifyCallCount);
+    }
+
     private sealed class FakePasswordHasher : IPasswordHasher {
+        public int VerifyCallCount { get; private set; }
+
+        public string DummyHash => "dummy-hash";
+
         public string HashPassword(string password) {
             return "hash:" + password;
         }
 
         public bool VerifyPassword(string password, string passwordHash) {
+            VerifyCallCount++;
             return passwordHash == "hash:" + password;
         }
     }
