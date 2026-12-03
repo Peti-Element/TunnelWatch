@@ -7,6 +7,7 @@ using TunnelWatch.Application.Alarms;
 using TunnelWatch.Application.Auth;
 using TunnelWatch.Application.Gateways;
 using TunnelWatch.Application.Signals;
+using TunnelWatch.Domain.Users;
 using TunnelWatch.Infrastructure.Auth;
 using TunnelWatch.Infrastructure.Mqtt;
 using TunnelWatch.Infrastructure.Persistence;
@@ -81,6 +82,12 @@ if (app.Environment.IsDevelopment())
     {
         var dbContext = scope.ServiceProvider.GetRequiredService<TunnelWatchDbContext>();
         await dbContext.Database.MigrateAsync();
+        var seedPassword = app.Configuration["Seed:AdminPassword"];
+        if (!string.IsNullOrWhiteSpace(seedPassword) && !await dbContext.Users.AnyAsync()) {
+            var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+            dbContext.Users.Add(new User("admin", hasher.HashPassword(seedPassword)));
+            await dbContext.SaveChangesAsync();
+        }
     }
 
     app.MapOpenApi();
