@@ -115,7 +115,9 @@ fun AppNavHost(container: AppContainer) {
             modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
         ) {
             composable(Routes.GATEWAY_LIST) { entry ->
-                val viewModel = viewModel { GatewayListViewModel(container.gatewayRepository) }
+                val viewModel = viewModel {
+                    GatewayListViewModel(container.gatewayRepository, container.gatewayHealthChecker)
+                }
                 GatewayListScreen(
                     viewModel = viewModel,
                     onAddClick = { entry.ifResumed { navController.navigate(Routes.gatewayForm()) } },
