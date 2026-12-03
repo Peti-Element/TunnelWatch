@@ -38,19 +38,33 @@ public class LoginServiceTests {
             return Task.FromResult(Users.FirstOrDefault(u => u.Username == username));
         }
     }
+
+    [Fact]
+    public async Task Login_CorrectPassword_ReturnsToken() {
+        // Arrange
+        var repo = new FakeUserRepository();
+        repo.Users.Add(new User("user", "hash:password"));
+        var service = new LoginService(repo, new FakePasswordHasher(), new FakeTokenService());
+        // Act
+        var result = await service.LoginAsync("user", "password", CancellationToken.None);
+        // Assert
+        Assert.True(result.Success);
+        Assert.Equal("token-za-user", result.Token);
+    }
+
     private sealed class FakePasswordHasher : IPasswordHasher {
         public string HashPassword(string password) {
-            // TODO: "hash:" + password
+            return "hash:" + password;
         }
 
         public bool VerifyPassword(string password, string passwordHash) {
-            // TODO: passwordHash == "hash:" + password
+            return passwordHash == "hash:" + password;
         }
     }
 
     private sealed class FakeTokenService : ITokenService {
         public string CreateToken(User user) {
-            // TODO: "token-za-" + user.Username
+            return "token-za" + user.Username;
         }
     }
 }
