@@ -2,9 +2,13 @@
 
 public class LoginService {
     private readonly IUserRepository _userRepository;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly ITokenService _tokenService;
 
-    public LoginService(IUserRepository userRepository) {
+    public LoginService(IUserRepository userRepository, IPasswordHasher passwordHasher, ITokenService tokenService) {
         _userRepository = userRepository;
+        _passwordHasher = passwordHasher;
+        _tokenService = tokenService;
     }
 
     /// <summary>
@@ -15,8 +19,10 @@ public class LoginService {
         if (user is null) {
             return new LoginResult(false, null);
         }
-
-        // lozinka i token još nisu implementirani, sljedeći testovi ovo zamjenjuju
+        if (!_passwordHasher.VerifyPassword(password, user.PasswordHash)) {
+            return new LoginResult(false, null);
+        }
+        // token još nije implementiran, sljedeći testovi ovo zamjenjuju
         return new LoginResult(false, null);
     }
 }

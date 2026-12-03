@@ -8,7 +8,7 @@ public class LoginServiceTests {
     public async Task Login_UnknownUser_Fails() {
         // Arrange
         var repo = new FakeUserRepository();
-        var service = new LoginService(repo);
+        var service = new LoginService(repo, new FakePasswordHasher(), new FakeTokenService());
 
         // Act
         var result = await service.LoginAsync("unknown", "password", CancellationToken.None);
@@ -18,11 +18,39 @@ public class LoginServiceTests {
         Assert.Null(result.Token);
     }
 
+    [Fact]
+    public async Task Login_WrongPassword_Fails() {
+        // Arrange
+        var repo = new FakeUserRepository();
+        repo.Users.Add(new User("user", "hash:password"));
+        var service = new LoginService(repo, new FakePasswordHasher(), new FakeTokenService());
+        // Act
+        var result = await service.LoginAsync("user", "wrong", CancellationToken.None);
+        // Assert
+        Assert.False(result.Success);
+        Assert.Null(result.Token);
+    }
+
     private sealed class FakeUserRepository : IUserRepository {
-        public List<User> Users { get; } = new();
+        public List<User> Users { get; } = [];
 
         public Task<User?> FindByUsernameAsync(string username, CancellationToken cancellationToken) {
             return Task.FromResult(Users.FirstOrDefault(u => u.Username == username));
+        }
+    }
+    private sealed class FakePasswordHasher : IPasswordHasher {
+        public string HashPassword(string password) {
+            // TODO: "hash:" + password
+        }
+
+        public bool VerifyPassword(string password, string passwordHash) {
+            // TODO: passwordHash == "hash:" + password
+        }
+    }
+
+    private sealed class FakeTokenService : ITokenService {
+        public string CreateToken(User user) {
+            // TODO: "token-za-" + user.Username
         }
     }
 }
