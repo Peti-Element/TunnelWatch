@@ -27,6 +27,8 @@ builder.Services.AddDbContext<TunnelWatchDbContext>(options => options.UseNpgsql
 builder.Services.AddScoped<IMachineSignalStore, MachineSignalStore>();
 builder.Services.AddScoped<IGatewayQueries, GatewayQueries>();
 builder.Services.AddScoped<IAlarmRuleRepository, AlarmRuleRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<LoginService>();
 
 // JWT: jedan izvor istine za izdavanje i validaciju. Ključ dolazi iz user-secrets (dev) ili env varijable (prod).
 builder.Services.AddOptions<JwtOptions>()
