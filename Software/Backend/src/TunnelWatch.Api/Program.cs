@@ -1,10 +1,15 @@
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using TunnelWatch.Application.Signals;
-using TunnelWatch.Infrastructure.Mqtt;
-using TunnelWatch.Infrastructure.Persistence;
-using TunnelWatch.Application.Gateways;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 using System.Text.Json.Serialization;
 using TunnelWatch.Application.Alarms;
+using TunnelWatch.Application.Auth;
+using TunnelWatch.Application.Gateways;
+using TunnelWatch.Application.Signals;
+using TunnelWatch.Infrastructure.Auth;
+using TunnelWatch.Infrastructure.Mqtt;
+using TunnelWatch.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +27,41 @@ builder.Services.AddDbContext<TunnelWatchDbContext>(options => options.UseNpgsql
 builder.Services.AddScoped<IMachineSignalStore, MachineSignalStore>();
 builder.Services.AddScoped<IGatewayQueries, GatewayQueries>();
 builder.Services.AddScoped<IAlarmRuleRepository, AlarmRuleRepository>();
+
+// JWT: jedan izvor istine za izdavanje i validaciju. Ključ dolazi iz user-secrets (dev) ili env varijable (prod).
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .Validate(o => !string.IsNullOrWhiteSpace(o.Issuer)
+                && !string.IsNullOrWhiteSpace(o.Audience)
+                && o.ExpiryDays > 0
+                && Encoding.UTF8.GetByteCount(o.Key) >= 32,
+              "Sekcija 'Jwt' mora imati Issuer, Audience, ExpiryDays > 0 i Key od barem 32 bajta.")
+    .ValidateOnStart();
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
+builder.Services.AddScoped<ITokenService, JwtTokenService>();
+
+// Validacija čita iste vrijednosti kao izdavanje. IOptions<T> još ne postoji pa se container gradi u Build().
+var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+          ?? throw new InvalidOperationException("Sekcija 'Jwt' ne postoji u konfiguraciji.");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o => {
+        // Bez mapiranja zasad
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            NameClaimType = "name"   // da User.Identity.Name radi uz MapInboundClaims = false
+        };
+    });
+builder.Services.AddAuthorization();
 
 // Enumi u JSON-u kao tekst ("Critical", ">"), a ne kao brojevi.
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
@@ -47,6 +87,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
