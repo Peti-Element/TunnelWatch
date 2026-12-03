@@ -22,7 +22,7 @@ public class LoginService {
         if (!_passwordHasher.VerifyPassword(password, user.PasswordHash)) {
             return new LoginResult(false, null);
         }
-        // token još nije implementiran, sljedeći testovi ovo zamjenjuju
-        return new LoginResult(false, null);
+        var token = _tokenService.CreateToken(user);
+        return new LoginResult(true, token);
     }
 }

@@ -64,7 +64,7 @@ public class LoginServiceTests {
 
     private sealed class FakeTokenService : ITokenService {
         public string CreateToken(User user) {
-            return "token-za" + user.Username;
+            return "token-za-" + user.Username;
         }
     }
 }
