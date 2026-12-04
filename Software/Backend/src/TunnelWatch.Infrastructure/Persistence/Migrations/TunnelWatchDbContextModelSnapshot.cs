@@ -82,6 +82,9 @@ namespace TunnelWatch.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_alarms_rule_id_active")
                         .HasFilter("state = 'Active'");
 
+                    b.HasIndex("RuleId", "ResolvedAt")
+                        .HasDatabaseName("ix_alarms_rule_id_resolved_at");
+
                     b.ToTable("alarms", (string)null);
                 });
 
