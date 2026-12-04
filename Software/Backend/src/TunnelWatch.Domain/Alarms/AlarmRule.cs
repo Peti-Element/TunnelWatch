@@ -88,5 +88,22 @@ namespace TunnelWatch.Domain.Alarms
             RepeatSuppressionSeconds = repeatSuppressionSeconds;
             Enabled = enabled;
         }
+
+        public bool IsConditionMet(double value) => Compare(value, Threshold);
+
+        public bool IsClearedBy(double value)
+        {
+            var clearedThreshold = Operator is ComparisonOperator.GreaterThan or ComparisonOperator.GreaterThanOrEqual ? Threshold - Hysteresis : Threshold + Hysteresis;
+            return !Compare(value, clearedThreshold);
+        }
+
+        private bool Compare(double value, double threshold) => Operator switch
+        {
+            ComparisonOperator.GreaterThan => value > threshold,
+            ComparisonOperator.GreaterThanOrEqual => value >= threshold,
+            ComparisonOperator.LessThan => value < threshold,
+            ComparisonOperator.LessThanOrEqual => value <= threshold,
+            _ => throw new InvalidOperationException($"Nepoznat operator: {Operator}.")
+        };
     }
 }
