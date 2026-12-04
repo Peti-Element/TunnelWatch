@@ -25,6 +25,7 @@ namespace TunnelWatch.Infrastructure.Persistence.Configurations
             builder.Property(a => a.IsSimulated).HasColumnName("is_simulated");
             builder.HasOne<AlarmRule>().WithMany().HasForeignKey(a => a.RuleId).OnDelete(DeleteBehavior.SetNull);
             builder.HasIndex(a => a.RuleId).IsUnique().HasFilter("state = 'Active'").HasDatabaseName("ix_alarms_rule_id_active");
+            builder.HasIndex(a => new { a.RuleId, a.ResolvedAt }).HasDatabaseName("ix_alarms_rule_id_resolved_at");
         }
     }
 }
