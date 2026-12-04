@@ -35,6 +35,7 @@ var simulatedGatewayPrefixes = builder.Configuration.GetSection("Alarms:Simulate
 builder.Services.AddSingleton(new SimulatedGatewayDetector(simulatedGatewayPrefixes));
 builder.Services.AddSingleton<AlarmConditionTracker>();
 builder.Services.AddScoped<AlarmEvaluationService>();
+builder.Services.AddScoped<RuleChangeHandler>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<LoginService>();
 
