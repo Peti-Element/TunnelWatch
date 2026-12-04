@@ -37,7 +37,7 @@ namespace TunnelWatch.Domain.Alarms
             SignalName = signalName.Trim();
             Value = value;
             Severity = severity;
-            RaisedAt = raisedAt;
+            RaisedAt = raisedAt.ToUniversalTime();
             IsSimulated = isSimulated;
             State = AlarmState.Active;
         }
@@ -64,7 +64,7 @@ namespace TunnelWatch.Domain.Alarms
             }
 
             State = AlarmState.Resolved;
-            ResolvedAt = resolvedAt;
+            ResolvedAt = resolvedAt.ToUniversalTime();
         }
     }
 }
