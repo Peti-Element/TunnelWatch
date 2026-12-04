@@ -100,6 +100,19 @@ namespace TunnelWatch.Application.Tests.Domain
         }
 
         [Fact]
+        public void TimesWithLocalOffset_AreStoredInUtc()
+        {
+            var local = new DateTimeOffset(2026, 12, 3, 11, 0, 0, TimeSpan.FromHours(1));
+            var alarm = new Alarm(7, "tdce-01", "engine_speed", 1, AlarmSeverity.Info, local, false);
+
+            alarm.Resolve(local.AddMinutes(3));
+
+            Assert.Equal(TimeSpan.Zero, alarm.RaisedAt.Offset);
+            Assert.Equal(new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero), alarm.RaisedAt);
+            Assert.Equal(TimeSpan.Zero, alarm.ResolvedAt!.Value.Offset);
+        }
+
+        [Fact]
         public void Resolve_BeforeRaiseTime_ThrowsAndStaysActive()
         {
             var alarm = CoolantAlarm();
