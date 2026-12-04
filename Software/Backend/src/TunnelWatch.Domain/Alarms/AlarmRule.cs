@@ -50,7 +50,7 @@ namespace TunnelWatch.Domain.Alarms
         /// <summary>
         /// Mijenja sva polja pravila odjednom. Baca ArgumentException za neispravne vrijednosti, i tada se ništa ne mijenja.
         /// </summary>
-        public void Update(string gatewayId, string signalName, ComparisonOperator @operator, double threshold, int durationSeconds, double hysteresis, AlarmSeverity severity, int repeatSuppressionSeconds, bool enabled)
+        public bool Update(string gatewayId, string signalName, ComparisonOperator @operator, double threshold, int durationSeconds, double hysteresis, AlarmSeverity severity, int repeatSuppressionSeconds, bool enabled)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(gatewayId);
             ArgumentException.ThrowIfNullOrWhiteSpace(signalName);
@@ -78,6 +78,8 @@ namespace TunnelWatch.Domain.Alarms
                 throw new ArgumentOutOfRangeException(nameof(hysteresis), hysteresis, "Histereza ne smije biti negativna.");
             }
 
+            var conditionChanged = GatewayId != gatewayId.Trim() || SignalName != signalName.Trim() || Operator != @operator || Threshold != threshold || DurationSeconds != durationSeconds || Hysteresis != hysteresis;
+
             GatewayId = gatewayId.Trim();
             SignalName = signalName.Trim();
             Operator = @operator;
@@ -87,6 +89,8 @@ namespace TunnelWatch.Domain.Alarms
             Severity = severity;
             RepeatSuppressionSeconds = repeatSuppressionSeconds;
             Enabled = enabled;
+
+            return conditionChanged;
         }
 
         public bool IsConditionMet(double value) => Compare(value, Threshold);
