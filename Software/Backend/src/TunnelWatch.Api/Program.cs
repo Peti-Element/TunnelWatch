@@ -28,6 +28,11 @@ builder.Services.AddDbContext<TunnelWatchDbContext>(options => options.UseNpgsql
 builder.Services.AddScoped<IMachineSignalStore, MachineSignalStore>();
 builder.Services.AddScoped<IGatewayQueries, GatewayQueries>();
 builder.Services.AddScoped<IAlarmRuleRepository, AlarmRuleRepository>();
+builder.Services.AddScoped<IAlarmRepository, AlarmRepository>();
+
+// Uređaji čiji ID počinje nekim od ovih prefiksa šalju simulirane podatke, pa su i njihovi alarmi označeni kao simulirani.
+var simulatedGatewayPrefixes = builder.Configuration.GetSection("Alarms:SimulatedGatewayPrefixes").Get<string[]>() ?? [];
+builder.Services.AddSingleton(new SimulatedGatewayDetector(simulatedGatewayPrefixes));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<LoginService>();
 

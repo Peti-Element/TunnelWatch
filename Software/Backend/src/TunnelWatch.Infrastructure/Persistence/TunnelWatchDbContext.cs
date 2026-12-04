@@ -16,6 +16,7 @@ namespace TunnelWatch.Infrastructure.Persistence
         public DbSet<SignalMinuteHistory> SignalMinuteHistories => Set<SignalMinuteHistory>();
         public DbSet<User> Users => Set<User>();
         public DbSet<AlarmRule> AlarmRules => Set<AlarmRule>();
+        public DbSet<Alarm> Alarms => Set<Alarm>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(TunnelWatchDbContext).Assembly);

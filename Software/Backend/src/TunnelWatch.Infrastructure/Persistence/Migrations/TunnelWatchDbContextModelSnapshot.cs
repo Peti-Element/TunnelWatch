@@ -22,6 +22,72 @@ namespace TunnelWatch.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("TunnelWatch.Domain.Alarms.Alarm", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("GatewayId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("gateway_id");
+
+                    b.Property<bool>("IsSimulated")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_simulated");
+
+                    b.Property<DateTimeOffset>("RaisedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("raised_at");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<int?>("RuleId")
+                        .HasColumnType("integer")
+                        .HasColumnName("rule_id");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("severity");
+
+                    b.Property<string>("SignalName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("signal_name");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<double>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RuleId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_alarms_rule_id_active")
+                        .HasFilter("state = 'Active'");
+
+                    b.HasIndex("RuleId", "ResolvedAt")
+                        .HasDatabaseName("ix_alarms_rule_id_resolved_at");
+
+                    b.ToTable("alarms", (string)null);
+                });
+
             modelBuilder.Entity("TunnelWatch.Domain.Alarms.AlarmRule", b =>
                 {
                     b.Property<int>("Id")
@@ -168,6 +234,13 @@ namespace TunnelWatch.Infrastructure.Persistence.Migrations
                     b.ToTable("signal_history", (string)null);
                 });
 
+            modelBuilder.Entity("TunnelWatch.Domain.Alarms.Alarm", b =>
+                {
+                    b.HasOne("TunnelWatch.Domain.Alarms.AlarmRule", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
             modelBuilder.Entity("TunnelWatch.Domain.Users.User", b =>
                 {
                     b.Property<int>("Id")

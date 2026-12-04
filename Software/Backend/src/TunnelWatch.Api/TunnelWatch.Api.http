@@ -65,3 +65,7 @@ Content-Type: application/json
 
 ### Brisanje pravila 1
 DELETE {{TunnelWatch.Api_HostAddress}}/api/rules/1
+
+### Aktivni alarmi, najnoviji prvi
+GET {{TunnelWatch.Api_HostAddress}}/api/alarms/active
+Accept: application/json
