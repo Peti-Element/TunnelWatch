@@ -1,6 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using System.Text;
 using System.Text.Json.Serialization;
 using TunnelWatch.Application.Alarms;
@@ -50,15 +53,16 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 
-// Validacija čita iste vrijednosti kao izdavanje. IOptions<T> još ne postoji pa se container gradi u Build().
-var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
-          ?? throw new InvalidOperationException("Sekcija 'Jwt' ne postoji u konfiguraciji.");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(o => {
+// Validacija čita isti IOptions<JwtOptions> kao i izdavanje na lazy, pa vidi
+// i konfiguraciju koja je dodana nakon što je container složen.
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((bearer, options) => {
+        var jwt = options.Value;
         // Bez mapiranja zasad
-        o.MapInboundClaims = false;
-        o.TokenValidationParameters = new TokenValidationParameters {
+        bearer.MapInboundClaims = false;
+        bearer.TokenValidationParameters = new TokenValidationParameters {
             ValidateIssuer = true,
             ValidIssuer = jwt.Issuer,
             ValidateAudience = true,
@@ -69,14 +73,39 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = "name"   // da User.Identity.Name radi uz MapInboundClaims = false
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build());
 
 // Enumi u JSON-u kao tekst ("Critical", ">"), a ne kao brojevi.
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 // Iste postavke za OpenAPI dokument, da Swagger prikaže enume kao tekst (">", "Critical").
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => {
+    // Bez ovoga Swagger nema gumb Authorize, pa se zaštićeni endpointi ne mogu isprobati.
+    options.AddDocumentTransformer((document, context, cancellationToken) => {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Token koji vrati POST /api/auth/login."
+        };
+        document.Security =
+        [
+            new OpenApiSecurityRequirement {
+                [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+            }
+        ];
+        return Task.CompletedTask;
+    });
+});
+
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
@@ -95,7 +124,7 @@ if (app.Environment.IsDevelopment())
         }
     }
 
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous(); ;
     app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "TunnelWatch API"));
 }
 
@@ -105,5 +134,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health").AllowAnonymous();
 
 await app.RunAsync();
