@@ -1,10 +1,12 @@
-﻿using System.Buffers;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MQTTnet;
+using System.Buffers;
+using TunnelWatch.Application.Alarms;
 using TunnelWatch.Application.Signals;
+using TunnelWatch.Domain.Signals;
 
 namespace TunnelWatch.Infrastructure.Mqtt;
 
@@ -108,6 +110,8 @@ public sealed class MqttSubscriptionService(
 
             await store.StoreAsync(signals, cancellationToken);
             logger.LogDebug("Spremljeno {Count} signala s topica '{Topic}' u bazu", signals.Count, message.Topic);
+
+            await EvaluateAlarmsAsync(scope.ServiceProvider, signals, message.Topic, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -116,6 +120,23 @@ public sealed class MqttSubscriptionService(
         catch (Exception ex)
         {
             logger.LogError(ex, "Greška pri obradi MQTT poruke s topica '{Topic}'", message.Topic);
+        }
+    }
+
+    private async Task EvaluateAlarmsAsync(IServiceProvider services, IReadOnlyList<MachineSignal> signals, string topic, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var evaluationService = services.GetRequiredService<AlarmEvaluationService>();
+            await evaluationService.EvaluateAsync(signals, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Greška pri evaluaciji alarma za signale s topica '{Topic}'", topic);
         }
     }
 }

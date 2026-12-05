@@ -97,5 +97,32 @@ namespace TunnelWatch.Application.Tests.Domain
             Assert.Equal(10, rule.DurationSeconds);
             Assert.True(rule.Enabled);
         }
+
+
+        [Fact]
+        public void Update_OnlySeverityRepeatOrEnabledChanged_ReturnsFalse()
+        {
+            var rule = CoolantRule();
+
+            var conditionChanged = rule.Update(" tdce-01 ", "engine_coolant_temperature", ComparisonOperator.GreaterThan, 95, 10, 3, AlarmSeverity.Info, 60, false);
+
+            Assert.False(conditionChanged);
+        }
+
+        [Theory]
+        [InlineData("tdce-02", "engine_coolant_temperature", ComparisonOperator.GreaterThan, 95, 10, 3)]
+        [InlineData("tdce-01", "fuel_level", ComparisonOperator.GreaterThan, 95, 10, 3)]
+        [InlineData("tdce-01", "engine_coolant_temperature", ComparisonOperator.GreaterThanOrEqual, 95, 10, 3)]
+        [InlineData("tdce-01", "engine_coolant_temperature", ComparisonOperator.GreaterThan, 90, 10, 3)]
+        [InlineData("tdce-01", "engine_coolant_temperature", ComparisonOperator.GreaterThan, 95, 20, 3)]
+        [InlineData("tdce-01", "engine_coolant_temperature", ComparisonOperator.GreaterThan, 95, 10, 5)]
+        public void Update_ConditionChanged_ReturnsTrue(string gatewayId, string signalName, ComparisonOperator @operator, double threshold, int durationSeconds, double hysteresis)
+        {
+            var rule = CoolantRule();
+
+            var conditionChanged = rule.Update(gatewayId, signalName, @operator, threshold, durationSeconds, hysteresis, AlarmSeverity.Critical, 300, true);
+
+            Assert.True(conditionChanged);
+        }
     }
 }
