@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using System.Text;
 using System.Text.Json.Serialization;
 using TunnelWatch.Application.Alarms;
@@ -82,7 +83,28 @@ builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Co
 // Iste postavke za OpenAPI dokument, da Swagger prikaže enume kao tekst (">", "Critical").
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => {
+    // Bez ovoga Swagger nema gumb Authorize, pa se zaštićeni endpointi ne mogu isprobati.
+    options.AddDocumentTransformer((document, context, cancellationToken) => {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Token koji vrati POST /api/auth/login."
+        };
+        document.Security =
+        [
+            new OpenApiSecurityRequirement {
+                [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+            }
+        ];
+        return Task.CompletedTask;
+    });
+});
+
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
