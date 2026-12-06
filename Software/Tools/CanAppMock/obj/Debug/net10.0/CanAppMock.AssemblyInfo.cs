@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CanAppMock")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0d449226dbcbd5b9e59f4682c678ac32bd128507")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b4fb262c2151de5b2daa5dcbe57b0fa9eec3b6d0")]
 [assembly: System.Reflection.AssemblyProductAttribute("CanAppMock")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CanAppMock")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

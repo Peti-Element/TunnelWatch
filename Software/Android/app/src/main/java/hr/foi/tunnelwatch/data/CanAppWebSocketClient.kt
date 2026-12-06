@@ -1,33 +1,67 @@
 
 package hr.foi.tunnelwatch.data
 
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.util.concurrent.TimeUnit
 
 class CanAppWebSocketClient(
     private val onConnectionState: (CanConnectionState) -> Unit = {},
     private val onSignals: (List<DecodedSignal>) -> Unit
 ) {
 
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .pingInterval(15, TimeUnit.SECONDS)
+        .build()
+
+    private val handler = Handler(Looper.getMainLooper())
+
     private var webSocket: WebSocket? = null
+    private var currentPort: String? = null
+    private var reconnectRunnable: Runnable? = null
+
+    private var lastState: CanConnectionState? = null
 
     @Volatile
-    private var manuallyDisconnected = false
+    private var manuallyDisconnected = true
 
-    // Promjena stanja veze
     private fun updateState(state: CanConnectionState) {
-        Log.d("TunnelWatchWS", "Stanje veze: $state")
+        if (lastState == state) return
+
+        lastState = state
+
+        Log.d(
+            "TunnelWatchWS",
+            "Stanje veze: $state"
+        )
+
         onConnectionState(state)
     }
 
+    // Poziva se pri prvom povezivanju
     fun connect(port: String) {
-
         manuallyDisconnected = false
+        currentPort = port
+
+        // Ukloni eventualni prethodni reconnect
+        reconnectRunnable?.let {
+            handler.removeCallbacks(it)
+        }
+        reconnectRunnable = null
+
+        openConnection(port)
+    }
+
+    // Otvara novu WebSocket vezu
+    private fun openConnection(port: String) {
+        if (manuallyDisconnected) return
+
         updateState(CanConnectionState.CONNECTING)
 
         val request = Request.Builder()
@@ -39,24 +73,32 @@ class CanAppWebSocketClient(
             object : WebSocketListener() {
 
                 override fun onOpen(
-                    webSocket: WebSocket,
+                    socket: WebSocket,
                     response: Response
                 ) {
-                    Log.d(
-                        "TunnelWatchWS",
-                        "WebSocket povezan!"
-                    )
+                    handler.post {
+                        if (
+                            manuallyDisconnected ||
+                            webSocket !== socket
+                        ) return@post
 
-                    updateState(
-                        CanConnectionState.WAITING_FOR_DATA
-                    )
+                        Log.d(
+                            "TunnelWatchWS",
+                            "WebSocket povezan!"
+                        )
+
+                        updateState(
+                            CanConnectionState.WAITING_FOR_DATA
+                        )
+                    }
                 }
 
                 override fun onMessage(
-                    webSocket: WebSocket,
+                    socket: WebSocket,
                     text: String
                 ) {
-                    val signals = CanAppMessageParser.parse(text)
+                    val signals =
+                        CanAppMessageParser.parse(text)
 
                     if (signals.isEmpty()) {
                         Log.w(
@@ -66,59 +108,131 @@ class CanAppWebSocketClient(
                         return
                     }
 
-                    updateState(
-                        CanConnectionState.CONNECTED
-                    )
+                    handler.post {
+                        if (
+                            manuallyDisconnected ||
+                            webSocket !== socket
+                        ) return@post
 
-                    onSignals(signals)
-
-                    signals.forEach { signal ->
-                        Log.d(
-                            "TunnelWatchWS",
-                            "Signal: ${signal.name}, " +
-                                    "Value: ${signal.value}, " +
-                                    "Unit: ${signal.unit}"
+                        updateState(
+                            CanConnectionState.CONNECTED
                         )
+
+                        onSignals(signals)
+
+                        signals.forEach { signal ->
+                            Log.d(
+                                "TunnelWatchWS",
+                                "Signal: ${signal.name}, " +
+                                        "Value: ${signal.value}, " +
+                                        "Unit: ${signal.unit}"
+                            )
+                        }
                     }
                 }
 
                 override fun onFailure(
-                    webSocket: WebSocket,
+                    socket: WebSocket,
                     t: Throwable,
                     response: Response?
                 ) {
-                    Log.e(
-                        "TunnelWatchWS",
-                        "WebSocket greška",
-                        t
-                    )
+                    handler.post {
+                        if (
+                            manuallyDisconnected ||
+                            webSocket !== socket
+                        ) return@post
 
-                    if (!manuallyDisconnected) {
-                        updateState(CanConnectionState.ERROR)
+                        Log.e(
+                            "TunnelWatchWS",
+                            "WebSocket greška",
+                            t
+                        )
+
+                        updateState(
+                            CanConnectionState.ERROR
+                        )
+
+                        scheduleReconnect(port)
                     }
                 }
 
                 override fun onClosed(
-                    webSocket: WebSocket,
+                    socket: WebSocket,
                     code: Int,
                     reason: String
                 ) {
-                    Log.d(
-                        "TunnelWatchWS",
-                        "WebSocket zatvoren: $reason"
-                    )
+                    handler.post {
+                        if (
+                            manuallyDisconnected ||
+                            webSocket !== socket
+                        ) return@post
 
-                    if (!manuallyDisconnected) {
-                        updateState(CanConnectionState.ERROR)
+                        Log.d(
+                            "TunnelWatchWS",
+                            "WebSocket zatvoren: $reason"
+                        )
+
+                        updateState(
+                            CanConnectionState.ERROR
+                        )
+
+                        scheduleReconnect(port)
                     }
                 }
             }
         )
     }
 
+    // Automatski novi pokušaj za 3 sekunde
+    private fun scheduleReconnect(port: String) {
+        if (manuallyDisconnected) return
+
+        reconnectRunnable?.let {
+            handler.removeCallbacks(it)
+        }
+
+        val runnable = Runnable {
+            reconnectRunnable = null
+
+            if (
+                !manuallyDisconnected &&
+                currentPort == port
+            ) {
+                Log.d(
+                    "TunnelWatchWS",
+                    "Pokušavam ponovno povezivanje..."
+                )
+
+                openConnection(port)
+            }
+        }
+
+        reconnectRunnable = runnable
+
+        Log.d(
+            "TunnelWatchWS",
+            "Novi pokušaj povezivanja za 3 sekunde."
+        )
+
+        handler.postDelayed(runnable, 3000L)
+    }
+
+    // Ručno zatvaranje veze
     fun disconnect() {
         manuallyDisconnected = true
-        webSocket?.close(1000, "Aplikacija zatvorena")
+        currentPort = null
+
+        reconnectRunnable?.let {
+            handler.removeCallbacks(it)
+        }
+        reconnectRunnable = null
+
+        webSocket?.close(
+            1000,
+            "Aplikacija zatvorena"
+        )
+
         webSocket = null
+        lastState = null
     }
 }
