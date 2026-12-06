@@ -1,0 +1,41 @@
+package hr.foi.tunnelwatch.ui.login
+
+import hr.foi.tunnelwatch.data.FakeAuthRepository
+import junit.framework.TestCase.assertEquals
+import junit.framework.TestCase.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LoginViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val authRepository = FakeAuthRepository()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun emptyFields_showErrorsAndDoNotCallLogin() = runTest(dispatcher) {
+        val viewModel = LoginViewModel(authRepository)
+
+        viewModel.login()
+        advanceUntilIdle()
+        val state = viewModel.state
+
+        assertTrue("Username error should be true", state.usernameError)
+        assertTrue("Password error should be true", state.passwordError)
+        assertEquals("Login should not be called", 0, authRepository.loginCalls)
+    }
+}
