@@ -21,7 +21,6 @@ class LoginViewModel(
         private set
 
     fun onUsernameChange(value: String) {
-
         state = state.copy(username = value)
     }
 
@@ -30,8 +29,11 @@ class LoginViewModel(
     }
 
     fun login() {
-        if (state.username.isBlank() || state.password.isBlank()) {
-            state = state.copy(usernameError = true, passwordError = true)
+        val usernameError = state.username.isBlank()
+        val passwordError = state.password.isBlank()
+
+        if (usernameError || passwordError) {
+            state = state.copy(usernameError = usernameError, passwordError = passwordError)
             return
         }
         // Uspješnu prijavu još ne pišemo, za nju još nema testa
