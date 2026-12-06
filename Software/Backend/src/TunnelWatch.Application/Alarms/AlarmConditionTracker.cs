@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Text;
-
-namespace TunnelWatch.Application.Alarms
+﻿namespace TunnelWatch.Application.Alarms
 {
     public sealed class AlarmConditionTracker
     {
