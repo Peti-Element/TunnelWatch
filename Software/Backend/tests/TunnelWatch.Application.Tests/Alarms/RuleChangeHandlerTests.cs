@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using TunnelWatch.Application.Alarms;
+﻿using TunnelWatch.Application.Alarms;
 using TunnelWatch.Domain.Alarms;
 
 namespace TunnelWatch.Application.Tests.Alarms
@@ -13,8 +10,12 @@ namespace TunnelWatch.Application.Tests.Alarms
 
         private readonly FakeAlarmRepository alarms = new();
         private readonly AlarmConditionTracker tracker = new();
+        private readonly RuleChangeHandler handler;
 
-        private RuleChangeHandler Handler(DateTimeOffset now) => new(alarms, tracker, new FixedTimeProvider(now));
+        public RuleChangeHandlerTests()
+        {
+            handler = new RuleChangeHandler(alarms, tracker);
+        }
 
         private Alarm AddActiveAlarm(int ruleId = RuleId)
         {
@@ -24,25 +25,37 @@ namespace TunnelWatch.Application.Tests.Alarms
         }
 
         [Fact]
-        public async Task ActiveAlarm_IsResolvedWithCurrentTime()
+        public async Task ActiveAlarm_IsResolvedAtLastSignalTime()
         {
             var alarm = AddActiveAlarm();
-            var now = RaisedAt.AddMinutes(5);
+            tracker.Observe(RuleId, true, RaisedAt);
+            tracker.Observe(RuleId, true, RaisedAt.AddSeconds(40));
 
-            await Handler(now).ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
+            await handler.ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
 
             Assert.Equal(AlarmState.Resolved, alarm.State);
-            Assert.Equal(now, alarm.ResolvedAt);
+            Assert.Equal(RaisedAt.AddSeconds(40), alarm.ResolvedAt);
         }
 
         [Fact]
-        public async Task ServerClockBehindAlarm_ResolvedAtRaisedTime()
+        public async Task NoSignalSeen_ResolvedAtRaisedTime()
         {
             var alarm = AddActiveAlarm();
 
-            await Handler(RaisedAt.AddSeconds(-30)).ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
+            await handler.ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
 
             Assert.Equal(AlarmState.Resolved, alarm.State);
+            Assert.Equal(RaisedAt, alarm.ResolvedAt);
+        }
+
+        [Fact]
+        public async Task LastSignalBeforeAlarm_ResolvedAtRaisedTime()
+        {
+            tracker.Observe(RuleId, true, RaisedAt.AddSeconds(-30));
+            var alarm = AddActiveAlarm();
+
+            await handler.ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
+
             Assert.Equal(RaisedAt, alarm.ResolvedAt);
         }
 
@@ -51,7 +64,7 @@ namespace TunnelWatch.Application.Tests.Alarms
         {
             var other = AddActiveAlarm(ruleId: 2);
 
-            await Handler(RaisedAt.AddMinutes(5)).ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
+            await handler.ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
 
             Assert.Equal(AlarmState.Active, other.State);
         }
@@ -62,7 +75,7 @@ namespace TunnelWatch.Application.Tests.Alarms
             var resolved = AddActiveAlarm();
             resolved.Resolve(RaisedAt.AddMinutes(1));
 
-            await Handler(RaisedAt.AddMinutes(5)).ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
+            await handler.ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
 
             Assert.Equal(RaisedAt.AddMinutes(1), resolved.ResolvedAt);
         }
@@ -73,14 +86,9 @@ namespace TunnelWatch.Application.Tests.Alarms
             tracker.Observe(RuleId, true, RaisedAt);
             tracker.Observe(RuleId, true, RaisedAt.AddSeconds(8));
 
-            await Handler(RaisedAt.AddSeconds(9)).ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
+            await handler.ResolveActiveAlarmAsync(RuleId, CancellationToken.None);
 
             Assert.Equal(TimeSpan.Zero, tracker.Observe(RuleId, true, RaisedAt.AddSeconds(10)));
-        }
-
-        private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
-        {
-            public override DateTimeOffset GetUtcNow() => now;
         }
     }
 }
