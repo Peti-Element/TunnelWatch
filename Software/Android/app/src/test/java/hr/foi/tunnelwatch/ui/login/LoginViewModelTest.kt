@@ -1,5 +1,6 @@
 package hr.foi.tunnelwatch.ui.login
 
+import hr.foi.tunnelwatch.core.auth.LoginResult
 import hr.foi.tunnelwatch.data.FakeAuthRepository
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertFalse
@@ -95,6 +96,19 @@ class LoginViewModelTest {
         assertEquals("Login should be called once", 1, authRepository.loginCalls)
         assertEquals("Last username should be tin", "tin", authRepository.lastUsername)
         assertEquals("Last password should be secret", "  secret  ", authRepository.lastPassword)
+    }
+
+    @Test
+    fun invalidCredentials_showsError() = runTest(dispatcher) {
+        authRepository.result = LoginResult.InvalidCredentials
+        val viewModel = LoginViewModel(authRepository)
+        viewModel.onUsernameChange("username")
+        viewModel.onPasswordChange("password")
+
+        viewModel.login()
+        advanceUntilIdle()
+
+        assertEquals("Wrong credentials should show an error", LoginError.INVALID_CREDENTIALS, viewModel.state.error)
     }
 
 }

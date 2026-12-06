@@ -6,13 +6,17 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hr.foi.tunnelwatch.core.auth.AuthRepository
+import hr.foi.tunnelwatch.core.auth.LoginResult
 import kotlinx.coroutines.launch
+
+enum class LoginError { INVALID_CREDENTIALS }
 
 data class LoginState(
     val username: String = "",
     val password: String = "",
     val usernameError: Boolean = false,
     val passwordError: Boolean = false,
+    val error: LoginError? = null,
 )
 
 class LoginViewModel(
@@ -42,7 +46,12 @@ class LoginViewModel(
         val username = state.username.trim()
         val password = state.password
         viewModelScope.launch {
-            authRepository.login(username, password)
+            val result = authRepository.login(username, password)
+            when (result){
+                LoginResult.InvalidCredentials -> state = state.copy(error = LoginError.INVALID_CREDENTIALS)
+                LoginResult.NetworkError -> {}
+                is LoginResult.Success -> {}
+            }
         }
     }
 }
