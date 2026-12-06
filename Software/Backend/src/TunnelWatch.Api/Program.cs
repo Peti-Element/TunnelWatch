@@ -124,7 +124,7 @@ if (app.Environment.IsDevelopment())
         }
     }
 
-    app.MapOpenApi().AllowAnonymous(); ;
+    app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "TunnelWatch API"));
 }
 
