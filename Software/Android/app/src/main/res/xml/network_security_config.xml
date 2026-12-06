@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        CAN App na gatewayu radi samo preko HTTP-a, a adresu gatewaya upisuje korisnik
+        (npr. 192.168.0.100), pa HTTP mora biti dopušten za sve adrese, ne samo za 10.0.2.2 i localhost.
+        Raspon IP adresa ovdje se ne može zadati, pa je HTTP zasad dopušten i za backend.
+        TODO: kad backend dobije pravu adresu s HTTPS-om, dodati za nju domain-config
+        s cleartextTrafficPermitted="false".
+    -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

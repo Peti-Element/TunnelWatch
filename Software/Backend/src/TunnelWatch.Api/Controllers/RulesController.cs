@@ -11,7 +11,7 @@ namespace TunnelWatch.Api.Controllers
     [ApiController]
     [Route("api/rules")]
     [Produces("application/json")]
-    public sealed class RulesController(IAlarmRuleRepository rules) : ControllerBase
+    public sealed class RulesController(IAlarmRuleRepository rules, RuleChangeHandler ruleChanges) : ControllerBase
     {
         [HttpGet]
         [EndpointSummary("Popis pravila alarma")]
@@ -60,7 +60,7 @@ namespace TunnelWatch.Api.Controllers
 
         [HttpPut("{id:int}")]
         [EndpointSummary("Izmjena pravila alarma")]
-        [EndpointDescription("Zamjenjuje sva polja pravila, uključujući uključeno/isključeno. 400 za neispravno pravilo, 404 ako pravilo ne postoji.")]
+        [EndpointDescription("Zamjenjuje sva polja pravila, uključujući uključeno/isključeno. Ako se promijeni uvjet ili se pravilo isključi, aktivni alarm pravila se rješava. 400 za neispravno pravilo, 404 ako pravilo ne postoji.")]
         [ProducesResponseType<AlarmRuleDto>(StatusCodes.Status200OK)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -72,7 +72,7 @@ namespace TunnelWatch.Api.Controllers
                 return RuleNotFound(id);
             }
 
-            rule.Update(
+            var conditionChanged = rule.Update(
                 request.GatewayId,
                 request.SignalName,
                 ToDomain(request.Operator!.Value),
@@ -82,6 +82,12 @@ namespace TunnelWatch.Api.Controllers
                 request.Severity!.Value,
                 request.RepeatSuppressionSeconds!.Value,
                 request.Enabled);
+
+            if (conditionChanged || !rule.Enabled)
+            {
+                await ruleChanges.ResolveActiveAlarmAsync(id, cancellationToken);
+            }
+
             await rules.SaveChangesAsync(cancellationToken);
 
             return Ok(ToDto(rule));
@@ -89,6 +95,7 @@ namespace TunnelWatch.Api.Controllers
 
         [HttpDelete("{id:int}")]
         [EndpointSummary("Brisanje pravila alarma")]
+        [EndpointDescription("Briše pravilo, a njegov aktivni alarm se rješava. 404 ako pravilo ne postoji.")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> DeleteRule(int id, CancellationToken cancellationToken)
@@ -98,6 +105,8 @@ namespace TunnelWatch.Api.Controllers
             {
                 return RuleNotFound(id);
             }
+
+            await ruleChanges.ResolveActiveAlarmAsync(id, cancellationToken);
 
             await rules.RemoveAsync(rule, cancellationToken);
 

@@ -50,7 +50,7 @@ namespace TunnelWatch.Domain.Alarms
         /// <summary>
         /// Mijenja sva polja pravila odjednom. Baca ArgumentException za neispravne vrijednosti, i tada se ništa ne mijenja.
         /// </summary>
-        public void Update(string gatewayId, string signalName, ComparisonOperator @operator, double threshold, int durationSeconds, double hysteresis, AlarmSeverity severity, int repeatSuppressionSeconds, bool enabled)
+        public bool Update(string gatewayId, string signalName, ComparisonOperator @operator, double threshold, int durationSeconds, double hysteresis, AlarmSeverity severity, int repeatSuppressionSeconds, bool enabled)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(gatewayId);
             ArgumentException.ThrowIfNullOrWhiteSpace(signalName);
@@ -78,6 +78,8 @@ namespace TunnelWatch.Domain.Alarms
                 throw new ArgumentOutOfRangeException(nameof(hysteresis), hysteresis, "Histereza ne smije biti negativna.");
             }
 
+            var conditionChanged = GatewayId != gatewayId.Trim() || SignalName != signalName.Trim() || Operator != @operator || Threshold != threshold || DurationSeconds != durationSeconds || Hysteresis != hysteresis;
+
             GatewayId = gatewayId.Trim();
             SignalName = signalName.Trim();
             Operator = @operator;
@@ -87,6 +89,25 @@ namespace TunnelWatch.Domain.Alarms
             Severity = severity;
             RepeatSuppressionSeconds = repeatSuppressionSeconds;
             Enabled = enabled;
+
+            return conditionChanged;
         }
+
+        public bool IsConditionMet(double value) => Compare(value, Threshold);
+
+        public bool IsClearedBy(double value)
+        {
+            var clearedThreshold = Operator is ComparisonOperator.GreaterThan or ComparisonOperator.GreaterThanOrEqual ? Threshold - Hysteresis : Threshold + Hysteresis;
+            return !Compare(value, clearedThreshold);
+        }
+
+        private bool Compare(double value, double threshold) => Operator switch
+        {
+            ComparisonOperator.GreaterThan => value > threshold,
+            ComparisonOperator.GreaterThanOrEqual => value >= threshold,
+            ComparisonOperator.LessThan => value < threshold,
+            ComparisonOperator.LessThanOrEqual => value <= threshold,
+            _ => throw new InvalidOperationException($"Nepoznat operator: {Operator}.")
+        };
     }
 }

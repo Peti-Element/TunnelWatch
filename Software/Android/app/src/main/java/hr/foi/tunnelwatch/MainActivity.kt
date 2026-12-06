@@ -1,46 +1,27 @@
+
 package hr.foi.tunnelwatch
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import hr.foi.tunnelwatch.ui.navigation.AppNavHost
 import hr.foi.tunnelwatch.ui.theme.TunnelWatchTheme
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
+
+        val container =
+            (application as TunnelWatchApplication).container
+
         setContent {
             TunnelWatchTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    LiveDashboardApp(
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                AppNavHost(container)
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    TunnelWatchTheme {
-        Greeting("Android")
     }
 }

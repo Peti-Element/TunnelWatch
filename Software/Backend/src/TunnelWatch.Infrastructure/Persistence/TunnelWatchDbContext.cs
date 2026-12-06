@@ -1,7 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using TunnelWatch.Domain.Alarms;
 using TunnelWatch.Domain.Gateways;
 using TunnelWatch.Domain.Signals;
-using TunnelWatch.Domain.Alarms;
+using TunnelWatch.Domain.Users;
 
 namespace TunnelWatch.Infrastructure.Persistence
 {
@@ -13,7 +14,9 @@ namespace TunnelWatch.Infrastructure.Persistence
         public DbSet<Gateway> Gateways => Set<Gateway>();
         public DbSet<LatestSignalValue> LatestSignalValues => Set<LatestSignalValue>();
         public DbSet<SignalMinuteHistory> SignalMinuteHistories => Set<SignalMinuteHistory>();
+        public DbSet<User> Users => Set<User>();
         public DbSet<AlarmRule> AlarmRules => Set<AlarmRule>();
+        public DbSet<Alarm> Alarms => Set<Alarm>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(TunnelWatchDbContext).Assembly);

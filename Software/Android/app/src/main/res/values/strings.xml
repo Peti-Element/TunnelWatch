@@ -1,3 +1,36 @@
 <resources>
     <string name="app_name">TunnelWatch</string>
+
+    <string name="nav_gateways">Gateways</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_alarms">Alarms</string>
+    <string name="nav_more">More</string>
+    <string name="placeholder_coming_soon">Coming soon</string>
+
+    <string name="gateways_title">Gateways</string>
+    <string name="gateways_subtitle">Saved connections and device availability</string>
+    <string name="gateways_saved">Saved gateways</string>
+    <string name="gateways_choose">Choose a gateway to connect</string>
+    <string name="gateway_add_button">+ Add gateway</string>
+    <string name="gateways_empty_title">No saved gateways</string>
+    <string name="gateways_empty_message">Add a gateway to connect to a machine.</string>
+    <string name="gateway_add">Add gateway</string>
+    <string name="gateway_edit_title">Edit gateway</string>
+    <string name="gateway_name">Name</string>
+    <string name="gateway_address">Address</string>
+    <string name="gateway_port">Port</string>
+    <string name="gateway_delete_title">Delete gateway?</string>
+    <string name="gateway_delete_message">%1$s will be removed from saved gateways.</string>
+    <string name="gateway_status_checking">Checking…</string>
+    <string name="gateway_status_online">Online</string>
+    <string name="gateway_status_offline">Offline</string>
+
+    <string name="error_address_empty">Address is required</string>
+    <string name="error_port_not_number">Port must be a number</string>
+    <string name="error_port_out_of_range">Port must be between 1 and 65535</string>
+
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
 </resources>
