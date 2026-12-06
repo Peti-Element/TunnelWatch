@@ -16,6 +16,7 @@ namespace TunnelWatch.Application.Tests.Alarms
 
         private readonly FakeAlarmRuleRepository rules = new();
         private readonly FakeAlarmRepository alarms = new();
+        private readonly AlarmConditionTracker tracker = new();
         private readonly AlarmEvaluationService service;
 
         public AlarmEvaluationServiceTests()
@@ -23,7 +24,7 @@ namespace TunnelWatch.Application.Tests.Alarms
             service = new AlarmEvaluationService(
                 rules,
                 alarms,
-                new AlarmConditionTracker(),
+                tracker,
                 new SimulatedGatewayDetector(["tdce-sim"]),
                 NullLogger<AlarmEvaluationService>.Instance);
         }
@@ -135,6 +136,25 @@ namespace TunnelWatch.Application.Tests.Alarms
             var alarm = Assert.Single(alarms.Alarms);
             Assert.Equal(AlarmState.Resolved, alarm.State);
             Assert.Equal(Start.AddSeconds(15), alarm.ResolvedAt);
+        }
+
+        [Fact]
+        public async Task RuleChanged_RepeatSuppressionCountsOnDeviceClock()
+        {
+            var rule = AddRule(durationSeconds: 0);
+            await SendAsync(Signal(0, 96));
+            await SendAsync(Signal(5, 97));
+
+            await new RuleChangeHandler(alarms, tracker).ResolveActiveAlarmAsync(rule.Id, CancellationToken.None);
+
+            var resolved = Assert.Single(alarms.Alarms);
+            Assert.Equal(Start.AddSeconds(5), resolved.ResolvedAt);
+
+            await SendAsync(Signal(304, 96));
+            Assert.Single(alarms.Alarms);
+
+            await SendAsync(Signal(305, 96));
+            Assert.Equal(2, alarms.Alarms.Count);
         }
 
         [Fact]
