@@ -83,4 +83,18 @@ class LoginViewModelTest {
         assertEquals("Login should not be called", 0, authRepository.loginCalls)
     }
 
+    @Test
+    fun validFields_callsLoginWithTrimmedUsernameAndRawPassword() = runTest(dispatcher) {
+        val viewModel = LoginViewModel(authRepository)
+        viewModel.onUsernameChange("  tin  ")
+        viewModel.onPasswordChange("  secret  ")
+
+        viewModel.login()
+        advanceUntilIdle()
+
+        assertEquals("Login should be called once", 1, authRepository.loginCalls)
+        assertEquals("Last username should be tin", "tin", authRepository.lastUsername)
+        assertEquals("Last password should be secret", "  secret  ", authRepository.lastPassword)
+    }
+
 }

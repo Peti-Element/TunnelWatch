@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import hr.foi.tunnelwatch.core.auth.AuthRepository
+import kotlinx.coroutines.launch
 
 data class LoginState(
     val username: String = "",
@@ -36,6 +38,11 @@ class LoginViewModel(
             state = state.copy(usernameError = usernameError, passwordError = passwordError)
             return
         }
-        // Uspješnu prijavu još ne pišemo, za nju još nema testa
+
+        val username = state.username.trim()
+        val password = state.password
+        viewModelScope.launch {
+            authRepository.login(username, password)
+        }
     }
 }
