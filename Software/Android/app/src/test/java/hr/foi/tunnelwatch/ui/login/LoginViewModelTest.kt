@@ -52,4 +52,22 @@ class LoginViewModelTest {
         assertTrue("Password error should be true", viewModel.state.passwordError)
         assertEquals("Login should not be called", 0, authRepository.loginCalls)
     }
+
+    @Test
+    fun typingInField_clearsItsError() = runTest(dispatcher) {
+        val viewModel = LoginViewModel(authRepository)
+        viewModel.login()
+        advanceUntilIdle()
+
+        viewModel.onUsernameChange("username")
+
+        assertFalse("Username error should be false", viewModel.state.usernameError)
+        assertTrue("Password error should be true", viewModel.state.passwordError)
+
+        viewModel.onPasswordChange("password")
+
+        assertFalse("Password error should be false",viewModel.state.passwordError)
+    }
+
+
 }
