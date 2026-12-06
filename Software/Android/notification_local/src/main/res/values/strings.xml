@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_info_name">Alarmi - informacije</string>
+    <string name="channel_info_description">Alarmi razine informacija, bez zvuka</string>
+    <string name="channel_warning_name">Alarmi - upozorenja</string>
+    <string name="channel_warning_description">Alarmi razine upozorenja</string>
+    <string name="channel_critical_name">Alarmi - kritični</string>
+    <string name="channel_critical_description">Kritični alarmi, sa zvukom i vibracijom</string>
+</resources>
