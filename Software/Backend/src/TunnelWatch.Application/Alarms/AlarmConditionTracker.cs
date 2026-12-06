@@ -40,6 +40,14 @@
             }
         }
 
+        public DateTimeOffset? LastSeen(int ruleId)
+        {
+            lock (gate)
+            {
+                return states.TryGetValue(ruleId, out var state) ? state.LastSeen : null;
+            }
+        }
+
         public void Forget(int ruleId)
         {
             lock (gate)
