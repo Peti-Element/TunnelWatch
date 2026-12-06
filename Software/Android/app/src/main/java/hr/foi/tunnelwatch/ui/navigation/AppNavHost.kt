@@ -38,6 +38,7 @@ import hr.foi.tunnelwatch.ui.gateways.GatewayFormScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormViewModel
 import hr.foi.tunnelwatch.ui.gateways.GatewayListScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayListViewModel
+import hr.foi.tunnelwatch.LiveDashboardApp
 
 private object Routes {
     val GATEWAY_LIST = TopLevelDestination.GATEWAYS.route
@@ -145,8 +146,10 @@ fun AppNavHost(container: AppContainer) {
                     defaultValue = Routes.NO_ID
                 }),
             ) {
-                // Mjesto za dashboard ekran (PELEMENT-53); gatewayId je NO_ID ako gateway nije odabran
-                PlaceholderScreen(R.string.nav_dashboard)
+                // PELEMENT-53 - Live signal values and favourites
+                LiveDashboardApp(
+                    modifier = Modifier
+                )
             }
             composable(Routes.ALARM_RULE_LIST) { entry ->
                 val viewModel = viewModel { AlarmRulesViewModel(container.alarmRuleRepository) }
