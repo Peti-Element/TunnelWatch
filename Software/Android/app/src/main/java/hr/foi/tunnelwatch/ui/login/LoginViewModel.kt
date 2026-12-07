@@ -16,6 +16,7 @@ data class LoginState(
     val password: String = "",
     val usernameError: Boolean = false,
     val passwordError: Boolean = false,
+    val isLoading: Boolean = false,
     val error: LoginError? = null,
 )
 
@@ -35,6 +36,8 @@ class LoginViewModel(
     }
 
     fun login() {
+        if (state.isLoading) return
+
         val usernameError = state.username.isBlank()
         val passwordError = state.password.isBlank()
 
@@ -45,12 +48,18 @@ class LoginViewModel(
 
         val username = state.username.trim()
         val password = state.password
+        state = state.copy(isLoading = true, error = null)
+
+
         viewModelScope.launch {
-            val result = authRepository.login(username, password)
-            when (result){
-                LoginResult.InvalidCredentials -> state = state.copy(error = LoginError.INVALID_CREDENTIALS)
-                LoginResult.NetworkError -> state = state.copy(error = LoginError.NETWORK_ERROR)
-                is LoginResult.Success -> {}
+            when (val result = authRepository.login(username, password)) {
+                LoginResult.InvalidCredentials ->
+                    state = state.copy(isLoading = false, error = LoginError.INVALID_CREDENTIALS)
+                LoginResult.NetworkError ->
+                    state = state.copy(isLoading = false, error = LoginError.NETWORK_ERROR)
+                is LoginResult.Success -> {
+                    state = state.copy(isLoading = false)
+                }
             }
         }
     }

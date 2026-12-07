@@ -6,11 +6,13 @@ import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertNull
 import junit.framework.TestCase.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -137,6 +139,30 @@ class LoginViewModelTest {
         viewModel.onPasswordChange("new-password")
 
         assertNull(viewModel.state.error)
+    }
+
+    @Test
+    fun whileLoading_setsIsLoadingAndIgnoresSecondLoginClick() = runTest(dispatcher) {
+        val deferred = CompletableDeferred<LoginResult>()
+        authRepository.pending = deferred
+        val viewModel = LoginViewModel(authRepository)
+        viewModel.onUsernameChange("username")
+        viewModel.onPasswordChange("password")
+
+        viewModel.login()
+        runCurrent()
+
+        assertTrue(viewModel.state.isLoading)
+
+        viewModel.login() // drugi klik dok prvi još traje
+        runCurrent()
+        assertEquals(1, authRepository.loginCalls)
+
+        deferred.complete(LoginResult.InvalidCredentials)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.isLoading)
+        assertEquals(LoginError.INVALID_CREDENTIALS, viewModel.state.error)
     }
 
 }

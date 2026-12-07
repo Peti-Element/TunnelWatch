@@ -2,10 +2,12 @@ package hr.foi.tunnelwatch.data
 
 import hr.foi.tunnelwatch.core.auth.AuthRepository
 import hr.foi.tunnelwatch.core.auth.LoginResult
+import kotlinx.coroutines.CompletableDeferred
 
 class FakeAuthRepository(
     var result: LoginResult = LoginResult.Success("token"),
 ) : AuthRepository {
+    var pending: CompletableDeferred<LoginResult>? = null
     var loginCalls = 0
         private set
     var lastUsername: String? = null
@@ -17,6 +19,6 @@ class FakeAuthRepository(
         loginCalls++
         lastUsername = username
         lastPassword = password
-        return result
+        return pending?.await() ?: result
     }
 }
