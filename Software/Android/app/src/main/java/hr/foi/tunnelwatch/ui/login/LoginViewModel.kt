@@ -22,6 +22,7 @@ data class LoginState(
 
 class LoginViewModel(
     private val authRepository: AuthRepository,
+    private val onAuthenticated: suspend (String) -> Unit = {},
 ) : ViewModel() {
 
     var state by mutableStateOf(LoginState())
@@ -58,6 +59,7 @@ class LoginViewModel(
                 LoginResult.NetworkError ->
                     state = state.copy(isLoading = false, error = LoginError.NETWORK_ERROR)
                 is LoginResult.Success -> {
+                    onAuthenticated(result.token)
                     state = state.copy(isLoading = false)
                 }
             }

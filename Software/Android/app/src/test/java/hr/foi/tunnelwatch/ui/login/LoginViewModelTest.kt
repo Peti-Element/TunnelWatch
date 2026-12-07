@@ -165,4 +165,20 @@ class LoginViewModelTest {
         assertEquals(LoginError.INVALID_CREDENTIALS, viewModel.state.error)
     }
 
+    @Test
+    fun validCredentials_passesTokenToOnAuthenticatedAndStopsLoading() = runTest(dispatcher) {
+        authRepository.result = LoginResult.Success("jwt-123")
+        var savedToken: String? = null
+        val viewModel = LoginViewModel(authRepository) { token -> savedToken = token }
+        viewModel.onUsernameChange("username")
+        viewModel.onPasswordChange("password")
+
+        viewModel.login()
+        advanceUntilIdle()
+
+        assertEquals("jwt-123", savedToken)
+        assertFalse(viewModel.state.isLoading)
+        assertNull(viewModel.state.error)
+    }
+
 }
