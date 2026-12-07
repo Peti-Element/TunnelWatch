@@ -111,4 +111,17 @@ class LoginViewModelTest {
         assertEquals("Wrong credentials should show an error", LoginError.INVALID_CREDENTIALS, viewModel.state.error)
     }
 
+    @Test
+    fun networkError_showsNetworkError() = runTest(dispatcher) {
+        authRepository.result = LoginResult.NetworkError
+        val viewModel = LoginViewModel(authRepository)
+        viewModel.onUsernameChange("username")
+        viewModel.onPasswordChange("password")
+
+        viewModel.login()
+        advanceUntilIdle()
+
+        assertEquals(LoginError.NETWORK_ERROR, viewModel.state.error)
+    }
+
 }

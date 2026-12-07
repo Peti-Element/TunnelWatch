@@ -9,7 +9,7 @@ import hr.foi.tunnelwatch.core.auth.AuthRepository
 import hr.foi.tunnelwatch.core.auth.LoginResult
 import kotlinx.coroutines.launch
 
-enum class LoginError { INVALID_CREDENTIALS }
+enum class LoginError { INVALID_CREDENTIALS, NETWORK_ERROR}
 
 data class LoginState(
     val username: String = "",
@@ -49,7 +49,7 @@ class LoginViewModel(
             val result = authRepository.login(username, password)
             when (result){
                 LoginResult.InvalidCredentials -> state = state.copy(error = LoginError.INVALID_CREDENTIALS)
-                LoginResult.NetworkError -> {}
+                LoginResult.NetworkError -> state = state.copy(error = LoginError.NETWORK_ERROR)
                 is LoginResult.Success -> {}
             }
         }
