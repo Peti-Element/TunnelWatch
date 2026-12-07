@@ -4,6 +4,7 @@ import hr.foi.tunnelwatch.core.auth.LoginResult
 import hr.foi.tunnelwatch.data.FakeAuthRepository
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertFalse
+import junit.framework.TestCase.assertNull
 import junit.framework.TestCase.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -122,6 +123,20 @@ class LoginViewModelTest {
         advanceUntilIdle()
 
         assertEquals(LoginError.NETWORK_ERROR, viewModel.state.error)
+    }
+
+    @Test
+    fun typingAfterLoginError_clearsError() = runTest(dispatcher) {
+        authRepository.result = LoginResult.InvalidCredentials
+        val viewModel = LoginViewModel(authRepository)
+        viewModel.onUsernameChange("username")
+        viewModel.onPasswordChange("password")
+        viewModel.login()
+        advanceUntilIdle()
+
+        viewModel.onPasswordChange("new-password")
+
+        assertNull(viewModel.state.error)
     }
 
 }

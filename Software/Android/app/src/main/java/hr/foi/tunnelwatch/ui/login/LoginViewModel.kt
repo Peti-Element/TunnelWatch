@@ -27,11 +27,11 @@ class LoginViewModel(
         private set
 
     fun onUsernameChange(value: String) {
-        state = state.copy(username = value, usernameError = false)
+        state = state.copy(username = value, usernameError = false, error = null)
     }
 
     fun onPasswordChange(value: String) {
-        state = state.copy(password = value, passwordError = false)
+        state = state.copy(password = value, passwordError = false, error = null)
     }
 
     fun login() {
