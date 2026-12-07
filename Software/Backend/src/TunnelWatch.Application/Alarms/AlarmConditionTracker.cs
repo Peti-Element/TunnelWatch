@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Text;
-
-namespace TunnelWatch.Application.Alarms
+﻿namespace TunnelWatch.Application.Alarms
 {
     public sealed class AlarmConditionTracker
     {
@@ -42,6 +37,14 @@ namespace TunnelWatch.Application.Alarms
 
                 state.Since ??= timestamp;
                 return timestamp - state.Since.Value;
+            }
+        }
+
+        public DateTimeOffset? LastSeen(int ruleId)
+        {
+            lock (gate)
+            {
+                return states.TryGetValue(ruleId, out var state) ? state.LastSeen : null;
             }
         }
 
