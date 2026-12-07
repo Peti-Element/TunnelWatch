@@ -1,5 +1,4 @@
-
-package hr.foi.tunnelwatch.data
+package hr.foi.tunnelwatch.ws
 
 import android.os.Handler
 import android.os.Looper
@@ -10,6 +9,11 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.util.concurrent.TimeUnit
+import hr.foi.tunnelwatch.ws.parsers.CanAppMessageParser
+import hr.foi.tunnelwatch.core.signals.DecodedSignal
+import hr.foi.tunnelwatch.core.signals.CanConnectionState
+
+
 
 class CanAppWebSocketClient(
     private val onConnectionState: (CanConnectionState) -> Unit = {},
@@ -23,9 +27,8 @@ class CanAppWebSocketClient(
     private val handler = Handler(Looper.getMainLooper())
 
     private var webSocket: WebSocket? = null
-    private var currentPort: String? = null
     private var reconnectRunnable: Runnable? = null
-
+    private var currentEndpoint: String? = null
     private var lastState: CanConnectionState? = null
 
     @Volatile
@@ -36,36 +39,43 @@ class CanAppWebSocketClient(
 
         lastState = state
 
-        Log.d(
-            "TunnelWatchWS",
-            "Stanje veze: $state"
-        )
-
+        Log.d("TunnelWatchWS", "Stanje veze: $state")
         onConnectionState(state)
     }
 
-    // Poziva se pri prvom povezivanju
-    fun connect(port: String) {
+    // Povezivanje s odabranim gatewayem
+    fun connect(
+        address: String,
+        networkPort: Int,
+        canPort: String
+    ) {
+        // Zatvori prethodnu vezu ako postoji
+        disconnect()
+
         manuallyDisconnected = false
-        currentPort = port
 
-        // Ukloni eventualni prethodni reconnect
-        reconnectRunnable?.let {
-            handler.removeCallbacks(it)
-        }
-        reconnectRunnable = null
+        val endpoint =
+            "ws://$address:$networkPort/api/v1/can/$canPort/ws"
 
-        openConnection(port)
+        currentEndpoint = endpoint
+
+        Log.d(
+            "TunnelWatchWS",
+            "Povezivanje na: $endpoint"
+        )
+
+        openConnection(endpoint)
     }
 
-    // Otvara novu WebSocket vezu
-    private fun openConnection(port: String) {
-        if (manuallyDisconnected) return
+    private fun openConnection(endpoint: String) {
+        if (manuallyDisconnected ||
+            currentEndpoint != endpoint
+        ) return
 
         updateState(CanConnectionState.CONNECTING)
 
         val request = Request.Builder()
-            .url("ws://127.0.0.1:8765/api/v1/can/$port/ws")
+            .url(endpoint)
             .build()
 
         webSocket = client.newWebSocket(
@@ -77,8 +87,7 @@ class CanAppWebSocketClient(
                     response: Response
                 ) {
                     handler.post {
-                        if (
-                            manuallyDisconnected ||
+                        if (manuallyDisconnected ||
                             webSocket !== socket
                         ) return@post
 
@@ -100,17 +109,10 @@ class CanAppWebSocketClient(
                     val signals =
                         CanAppMessageParser.parse(text)
 
-                    if (signals.isEmpty()) {
-                        Log.w(
-                            "TunnelWatchWS",
-                            "Poruka nema valjanih signala."
-                        )
-                        return
-                    }
+                    if (signals.isEmpty()) return
 
                     handler.post {
-                        if (
-                            manuallyDisconnected ||
+                        if (manuallyDisconnected ||
                             webSocket !== socket
                         ) return@post
 
@@ -124,6 +126,7 @@ class CanAppWebSocketClient(
                             Log.d(
                                 "TunnelWatchWS",
                                 "Signal: ${signal.name}, " +
+                                        "Tag: ${signal.tag}, " +
                                         "Value: ${signal.value}, " +
                                         "Unit: ${signal.unit}"
                             )
@@ -137,8 +140,7 @@ class CanAppWebSocketClient(
                     response: Response?
                 ) {
                     handler.post {
-                        if (
-                            manuallyDisconnected ||
+                        if (manuallyDisconnected ||
                             webSocket !== socket
                         ) return@post
 
@@ -148,11 +150,9 @@ class CanAppWebSocketClient(
                             t
                         )
 
-                        updateState(
-                            CanConnectionState.ERROR
-                        )
+                        updateState(CanConnectionState.ERROR)
 
-                        scheduleReconnect(port)
+                        scheduleReconnect(endpoint)
                     }
                 }
 
@@ -162,8 +162,7 @@ class CanAppWebSocketClient(
                     reason: String
                 ) {
                     handler.post {
-                        if (
-                            manuallyDisconnected ||
+                        if (manuallyDisconnected ||
                             webSocket !== socket
                         ) return@post
 
@@ -172,20 +171,20 @@ class CanAppWebSocketClient(
                             "WebSocket zatvoren: $reason"
                         )
 
-                        updateState(
-                            CanConnectionState.ERROR
-                        )
+                        updateState(CanConnectionState.ERROR)
 
-                        scheduleReconnect(port)
+                        scheduleReconnect(endpoint)
                     }
                 }
             }
         )
     }
 
-    // Automatski novi pokušaj za 3 sekunde
-    private fun scheduleReconnect(port: String) {
-        if (manuallyDisconnected) return
+    // Ponovni pokušaj nakon 3 sekunde
+    private fun scheduleReconnect(endpoint: String) {
+        if (manuallyDisconnected ||
+            currentEndpoint != endpoint
+        ) return
 
         reconnectRunnable?.let {
             handler.removeCallbacks(it)
@@ -194,16 +193,15 @@ class CanAppWebSocketClient(
         val runnable = Runnable {
             reconnectRunnable = null
 
-            if (
-                !manuallyDisconnected &&
-                currentPort == port
+            if (!manuallyDisconnected &&
+                currentEndpoint == endpoint
             ) {
                 Log.d(
                     "TunnelWatchWS",
                     "Pokušavam ponovno povezivanje..."
                 )
 
-                openConnection(port)
+                openConnection(endpoint)
             }
         }
 
@@ -211,20 +209,20 @@ class CanAppWebSocketClient(
 
         Log.d(
             "TunnelWatchWS",
-            "Novi pokušaj povezivanja za 3 sekunde."
+            "Novi pokušaj za 3 sekunde."
         )
 
         handler.postDelayed(runnable, 3000L)
     }
 
-    // Ručno zatvaranje veze
     fun disconnect() {
         manuallyDisconnected = true
-        currentPort = null
+        currentEndpoint = null
 
         reconnectRunnable?.let {
             handler.removeCallbacks(it)
         }
+
         reconnectRunnable = null
 
         webSocket?.close(

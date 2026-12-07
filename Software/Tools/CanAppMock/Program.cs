@@ -1,25 +1,58 @@
-
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
+
 builder.WebHost.UseUrls("http://127.0.0.1:8765");
 
 var app = builder.Build();
+
 app.UseWebSockets();
 
-// Testni popis CAN portova
-app.MapGet("/can/ports", () =>
-    new[] { "can0" }
-);
+// STVARNI CAN APP API FORMAT
+app.MapGet("/api/v1/can/ports", () =>
+{
+    return Results.Json(new
+    {
+        ports = new[]
+        {
+            new
+            {
+                name = "can0",
+                halName = "CAN1",
+                enabled = true
+            },
+            new
+            {
+                name = "can1",
+                halName = "CAN2",
+                enabled = true
+            }
+        }
+    });
+});
 
-// Simulirani CAN WebSocket
+// Privremena kompatibilnost sa starim Android klijentom
+app.MapGet("/can/ports", () =>
+{
+    return new[] { "can0", "can1" };
+});
+
+// WEBSOCKET ZA CAN SIGNALE
 app.Map("/api/v1/can/{port}/ws", async context =>
 {
     if (!context.WebSockets.IsWebSocketRequest)
     {
         context.Response.StatusCode = 400;
+        return;
+    }
+
+    var port = context.Request.RouteValues["port"]?.ToString();
+
+    if (port != "can0" && port != "can1")
+    {
+        context.Response.StatusCode = 404;
         return;
     }
 
@@ -32,25 +65,40 @@ app.Map("/api/v1/can/{port}/ws", async context =>
     {
         while (socket.State == WebSocketState.Open)
         {
-            // Lokalni testni format temeljen na MQTT uzorcima
+            var timestamp =
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+            var engineSpeed = 750.0 + (counter % 20) * 25.0;
+
             var data = new
             {
-                version = 1,
-                port = "can0",
-                profile = "j1939-default",
+                type = "parsed",
+                port = port,
+                timestamp = timestamp,
                 messages = new[]
                 {
                     new
                     {
                         id = 217056256,
-                        timestamp =
-                            DateTimeOffset.UtcNow
-                                .ToUnixTimeMilliseconds(),
-                        signals = new
+                        category = "known",
+                        group = "ELECTRONIC ENGINE CONTROLLER 1",
+                        timestamp = timestamp,
+                        variables = new[]
                         {
-                            engine_speed = new
+                            new
                             {
-                                value = 750 + (counter++ % 20) * 25,
+                                name = "Drivers's demand engine - percent torque",
+                                tag = "drivers_demand_engine_percent_torque",
+                                type = "BYTE",
+                                value = 9.0,
+                                unit = "%"
+                            },
+                            new
+                            {
+                                name = "Engine speed",
+                                tag = "engine_speed",
+                                type = "WORD",
+                                value = engineSpeed,
                                 unit = "rpm"
                             }
                         }
@@ -68,14 +116,25 @@ app.Map("/api/v1/can/{port}/ws", async context =>
                 context.RequestAborted
             );
 
-            await Task.Delay(1000, context.RequestAborted);
+            counter++;
+
+            await Task.Delay(
+                1000,
+                context.RequestAborted
+            );
         }
     }
-    catch (OperationCanceledException) { }
-    catch (WebSocketException) { }
+    catch (OperationCanceledException)
+    {
+        // Klijent je prekinuo vezu.
+    }
+    catch (WebSocketException)
+    {
+        // WebSocket veza je prekinuta.
+    }
 });
 
-// Simulirani status uređaja
+// WEBSOCKET ZA STATUS
 app.Map("/api/v1/ws/status", async context =>
 {
     if (!context.WebSockets.IsWebSocketRequest)
@@ -91,8 +150,17 @@ app.Map("/api/v1/ws/status", async context =>
     {
         while (socket.State == WebSocketState.Open)
         {
+            var data = new
+            {
+                type = "status",
+                timestamp =
+                    DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                status = "ok",
+                version = "2.0.0"
+            };
+
             var bytes = Encoding.UTF8.GetBytes(
-                "{\"status\":\"connected\"}"
+                JsonSerializer.Serialize(data)
             );
 
             await socket.SendAsync(
@@ -102,11 +170,18 @@ app.Map("/api/v1/ws/status", async context =>
                 context.RequestAborted
             );
 
-            await Task.Delay(2000, context.RequestAborted);
+            await Task.Delay(
+                2000,
+                context.RequestAborted
+            );
         }
     }
-    catch (OperationCanceledException) { }
-    catch (WebSocketException) { }
+    catch (OperationCanceledException)
+    {
+    }
+    catch (WebSocketException)
+    {
+    }
 });
 
 app.Run();

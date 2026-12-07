@@ -1,69 +1,32 @@
-
 package hr.foi.tunnelwatch
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import hr.foi.tunnelwatch.core.signals.CanConnectionState
+import androidx.compose.ui.res.stringResource
+import hr.foi.tunnelwatch.ui.components.SignalCard
+import hr.foi.tunnelwatch.ui.components.MachineStatusCard
 
-// Model pojedinog signala
-data class SignalUi(
-    val id: String,
-    val name: String,
-    val value: String,
-    val unit: String,
-    val lastUpdated: String
-)
 
-// Privremeni testni signali
-val testSignals = listOf(
-    SignalUi(
-        "engine_speed",
-        "Engine speed",
-        "1450",
-        "rpm",
-        "14:32"
-    ),
-    SignalUi(
-        "coolant",
-        "Coolant temp.",
-        "84",
-        "°C",
-        "14:32"
-    ),
-    SignalUi(
-        "oil",
-        "Oil pressure",
-        "3.2",
-        "bar",
-        "14:32"
-    ),
-    SignalUi(
-        "battery",
-        "Battery voltage",
-        "24.6",
-        "V",
-        "14:32"
-    )
-)
 
-// Glavni Dashboard
 @Composable
 fun DashboardScreen(
     signals: List<SignalUi>,
     favourites: Set<String>,
     onToggleFavourite: (String) -> Unit,
     connectionStatusText: String,
-    modifier: Modifier = Modifier
+    machineName: String,
+    modifier: Modifier = Modifier,
+    connectionState: CanConnectionState,
 ) {
+
     var showOnlyFavourites by remember {
         mutableStateOf(false)
     }
@@ -83,12 +46,12 @@ fun DashboardScreen(
     ) {
 
         Text(
-            text = "Live dashboard",
+            text = stringResource(R.string.dashboard_title),
             style = MaterialTheme.typography.headlineMedium
         )
 
         Text(
-            text = "Current signal values and connection state",
+            text = stringResource(R.string.dashboard_subtitle),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -96,10 +59,13 @@ fun DashboardScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         // Trenutni CAN App i status veze
+
         MachineStatusCard(
-            machineName = "CAN App (mock)",
-            statusText = connectionStatusText
+            machineName = machineName,
+            statusText = connectionStatusText,
+            connectionState = connectionState,
         )
+
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -110,7 +76,7 @@ fun DashboardScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Live signals",
+                text = stringResource(R.string.dashboard_live_signals),
                 style = MaterialTheme.typography.titleMedium
             )
 
@@ -119,12 +85,15 @@ fun DashboardScreen(
                     showOnlyFavourites = !showOnlyFavourites
                 }
             ) {
+
                 Text(
-                    if (showOnlyFavourites)
-                        "★ All signals"
-                    else
-                        "☆ Favourites"
+                    text = if (showOnlyFavourites) {
+                        stringResource(R.string.dashboard_show_all_signals)
+                    } else {
+                        stringResource(R.string.dashboard_show_favourites)
+                    }
                 )
+
             }
         }
 
@@ -155,124 +124,6 @@ fun DashboardScreen(
 }
 
 // Kartica za prikaz pojedinog signala
-@Composable
-fun SignalCard(
-    signal: SignalUi,
-    isFavourite: Boolean,
-    onFavouriteClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(155.dp),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        ),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = signal.name,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
 
-                IconButton(
-                    onClick = onFavouriteClick,
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Text(
-                        text = if (isFavourite) "★" else "☆",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Text(
-                text = signal.value,
-                style = MaterialTheme.typography.headlineLarge
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = signal.unit,
-                    style = MaterialTheme.typography.bodySmall
-                )
-
-                Text(
-                    text = signal.lastUpdated,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
 
 // Kartica koja prikazuje status WebSocket veze
-@Composable
-fun MachineStatusCard(
-    machineName: String,
-    statusText: String
-) {
-    val statusColor = when (statusText) {
-        "Povezano" ->
-            MaterialTheme.colorScheme.primary
-
-        "Greška veze" ->
-            MaterialTheme.colorScheme.error
-
-        "Čekanje podataka..." ->
-            MaterialTheme.colorScheme.tertiary
-
-        else ->
-            MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = machineName,
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.labelMedium,
-                color = statusColor
-            )
-        }
-    }
-}

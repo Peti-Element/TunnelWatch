@@ -33,4 +33,25 @@
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
     <string name="edit">Edit</string>
+
+    <string name="dashboard_connection_connecting">Povezivanje...</string>
+    <string name="dashboard_connection_connected">Povezano</string>
+    <string name="dashboard_connection_waiting">Čekanje podataka...</string>
+    <string name="dashboard_connection_error">Greška pri povezivanju</string>
+
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Live dashboard</string>
+    <string name="dashboard_subtitle">Current signal values and connection state</string>
+    <string name="dashboard_live_signals">Live signals</string>
+    <string name="dashboard_show_all_signals">★ All signals</string>
+    <string name="dashboard_show_favourites">☆ Favourites</string>
+
+
+    <string name="dashboard_backend_unavailable">Backend nije dostupan.</string>
+
+
+    <string name="dashboard_select_gateway">Odaberi gateway</string>
+    <string name="dashboard_no_gateways">Nema spremljenih gatewaya. Dodaj gateway na kartici Gateways.</string>
+    <string name="dashboard_gateway_not_found">Odabrani gateway nije pronađen.</string>
 </resources>
