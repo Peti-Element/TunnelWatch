@@ -3,6 +3,7 @@ package hr.foi.tunnelwatch
 import android.content.Context
 import hr.foi.tunnelwatch.core.alarmrules.AlarmRuleRepository
 import hr.foi.tunnelwatch.data.GatewayRepository
+import hr.foi.tunnelwatch.data.SignalHistoryBuffer
 import hr.foi.tunnelwatch.data.local.AppDatabase
 import hr.foi.tunnelwatch.data.remote.GatewayHealthChecker
 import hr.foi.tunnelwatch.data.remote.RetrofitGatewayHealthChecker
@@ -20,4 +21,6 @@ class AppContainer(context: Context) {
     val gatewayHealthChecker: GatewayHealthChecker = RetrofitGatewayHealthChecker()
 
     val alarmRuleRepository: AlarmRuleRepository = WsAlarmRuleRepository()
+
+    val signalHistoryBuffer = SignalHistoryBuffer()
 }
