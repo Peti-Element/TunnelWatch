@@ -33,4 +33,21 @@
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
     <string name="edit">Edit</string>
+
+    <string name="login_title">Prijava</string>
+    <string name="login_subtitle">Pristupite svom TunnelWatch računu</string>
+    <string name="login_badge">TW</string>
+    <string name="login_welcome">Dobrodošli natrag</string>
+    <string name="login_welcome_subtitle">Prijavite se za nastavak praćenja</string>
+    <string name="login_username">Korisničko ime</string>
+    <string name="login_username_placeholder">Unesite korisničko ime</string>
+    <string name="login_password">Lozinka</string>
+    <string name="login_show_password">Prikaži</string>
+    <string name="login_hide_password">Sakrij</string>
+    <string name="login_submit">Prijava</string>
+    <string name="login_submitting">Prijava u tijeku…</string>
+    <string name="login_field_required">Obavezno polje</string>
+    <string name="login_error_invalid_credentials">Pogrešno korisničko ime ili lozinka</string>
+    <string name="login_error_network">Poslužitelj nije dostupan. Pokušajte ponovno.</string>
+    <string name="login_session_expired">Sesija je istekla. Prijavite se ponovno.</string>
 </resources>
