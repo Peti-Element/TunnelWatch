@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using TunnelWatch.Api.Dtos;
 using TunnelWatch.Application.Auth;
 
@@ -7,6 +8,7 @@ namespace TunnelWatch.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
+[AllowAnonymous]
 public sealed class AuthController(LoginService login) : ControllerBase {
     [HttpPost("login")]
     [EndpointSummary("Prijava korisnika")]

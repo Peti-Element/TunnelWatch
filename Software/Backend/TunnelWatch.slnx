@@ -8,5 +8,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/TunnelWatch.Application.Tests/TunnelWatch.Application.Tests.csproj" />
     <Project Path="tests/TunnelWatch.Infrastructure.Tests/TunnelWatch.Infrastructure.Tests.csproj" />
+    <Project Path="tests/TunnelWatch.Api.Tests/TunnelWatch.Api.Tests.csproj" />
   </Folder>
 </Solution>
