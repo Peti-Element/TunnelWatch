@@ -34,7 +34,7 @@ fun downsample(points: List<SignalPoint>, maxBuckets: Int): List<SignalPoint> {
 }
 
 fun formatValue(value: Double): String =
-    String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
+    String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.').let { if (it == "-0") "0" else it }
 
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
