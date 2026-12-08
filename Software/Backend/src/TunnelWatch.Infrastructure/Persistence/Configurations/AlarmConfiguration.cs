@@ -21,6 +21,7 @@ namespace TunnelWatch.Infrastructure.Persistence.Configurations
             builder.Property(a => a.GatewayId).HasColumnName("gateway_id").HasMaxLength(100);
             builder.Property(a => a.SignalName).HasColumnName("signal_name").HasMaxLength(200);
             builder.Property(a => a.Value).HasColumnName("value");
+            builder.Property(a => a.Unit).HasColumnName("unit").HasMaxLength(50);
             builder.Property(a => a.Severity).HasColumnName("severity").HasConversion<string>().HasMaxLength(20);
             builder.Property(a => a.IsSimulated).HasColumnName("is_simulated");
             builder.HasOne<AlarmRule>().WithMany().HasForeignKey(a => a.RuleId).OnDelete(DeleteBehavior.SetNull);

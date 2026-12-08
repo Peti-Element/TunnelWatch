@@ -1,8 +1,4 @@
 ﻿using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Text;
 using TunnelWatch.Domain.Alarms;
 using TunnelWatch.Domain.Signals;
 
@@ -27,12 +23,12 @@ namespace TunnelWatch.Application.Alarms
             {
                 foreach (var rule in enabledRules.Where(r => r.GatewayId == signal.GatewayId && r.SignalName == signal.Name))
                 {
-                    await EvaluationRuleAsync(rule, signal, cancellationToken);
+                    await EvaluateRuleAsync(rule, signal, cancellationToken);
                 }
             }
         }
 
-        private async Task EvaluationRuleAsync(AlarmRule rule, MachineSignal signal, CancellationToken cancellationToken)
+        private async Task EvaluateRuleAsync(AlarmRule rule, MachineSignal signal, CancellationToken cancellationToken)
         {
             if(tracker.IsStale(rule.Id, signal.Timestamp))
             {
@@ -64,7 +60,7 @@ namespace TunnelWatch.Application.Alarms
                 return;
             }
 
-            var alarm = new Alarm(rule.Id, rule.GatewayId, rule.SignalName, signal.Value, rule.Severity, signal.Timestamp, simulatedGateway.IsSimulated(signal.GatewayId));
+            var alarm = new Alarm(rule.Id, rule.GatewayId, rule.SignalName, signal.Value, signal.Unit, rule.Severity, signal.Timestamp, simulatedGateway.IsSimulated(signal.GatewayId));
             await alarms.AddAsync(alarm, cancellationToken);
             logger.LogInformation("Alarm {AlarmId} podignut: {Gateway}/{Signal} = {Value} ({Severity})", alarm.Id, rule.GatewayId, rule.SignalName, signal.Value, rule.Severity);
         }

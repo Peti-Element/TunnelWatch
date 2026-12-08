@@ -27,6 +27,7 @@ namespace TunnelWatch.Api.Controllers
                 a.GatewayId,
                 a.SignalName,
                 a.Value,
+                a.Unit,
                 a.Severity,
                 a.RaisedAt,
                 a.ResolvedAt,
