@@ -34,23 +34,11 @@ import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRuleFormViewModel
 import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRulesViewModel
 import hr.foi.tunnelwatch.ui.common.PlaceholderScreen
 import hr.foi.tunnelwatch.ui.common.rememberLocalNetworkAccess
+import hr.foi.tunnelwatch.ui.dashboard.DashboardRoute
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormViewModel
 import hr.foi.tunnelwatch.ui.gateways.GatewayListScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayListViewModel
-import hr.foi.tunnelwatch.LiveDashboardApp
-import android.util.Log
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hr.foi.tunnelwatch.ui.dashboard.DashboardViewModel
-import hr.foi.tunnelwatch.ui.dashboard.DashboardGatewayState
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.ui.unit.dp
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.DisposableEffect
 
 private object Routes {
     val GATEWAY_LIST = TopLevelDestination.GATEWAYS.route
@@ -153,6 +141,7 @@ fun AppNavHost(container: AppContainer) {
             }
 
 
+
             composable(
                 route = Routes.DASHBOARD,
                 arguments = listOf(
@@ -167,208 +156,19 @@ fun AppNavHost(container: AppContainer) {
                     ?.getLong("gatewayId")
                     ?.takeIf { it > 0L }
 
-
-                val dashboardViewModel: DashboardViewModel = viewModel {
-                    DashboardViewModel(
-                        container.gatewayRepository,
-                        container.latestSignalsService,
-                        container.canAppPortsClient,
-                        container.favouritesRepository
-                    )
-                }
-
-
-                LaunchedEffect(selectedGatewayId) {
-                    dashboardViewModel.loadGateway(selectedGatewayId)
-                }
-
-                val gatewayState by dashboardViewModel.gatewayState
-                    .collectAsStateWithLifecycle()
-
-                val availableGateways by dashboardViewModel.availableGateways
-                    .collectAsStateWithLifecycle()
-
-                when (val state = gatewayState) {
-
-                    DashboardGatewayState.NotSelected -> {
-
-                        Column(
-                            modifier = Modifier.padding(16.dp)
+                DashboardRoute(
+                    container = container,
+                    selectedGatewayId = selectedGatewayId,
+                    onSelectGateway = { gatewayId ->
+                        navController.navigate(
+                            Routes.dashboard(gatewayId)
                         ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.dashboard_select_gateway
-                                )
-                            )
-
-                            Spacer(Modifier.height(12.dp))
-
-                            if (availableGateways.isEmpty()) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.dashboard_no_gateways
-                                    )
-                                )
-                            }
-
-                            availableGateways.forEach { gateway ->
-
-                                Button(
-                                    onClick = {
-                                        navController.navigate(
-                                            Routes.dashboard(gateway.id)
-                                        ) {
-                                            launchSingleTop = true
-                                        }
-                                    }
-                                ) {
-                                    Text(
-                                        "${gateway.name} " +
-                                                "(${gateway.address}:${gateway.port})"
-                                    )
-                                }
-                            }
+                            launchSingleTop = true
                         }
                     }
-
-                    DashboardGatewayState.Loading -> {
-                        CircularProgressIndicator()
-                    }
-
-
-                    is DashboardGatewayState.Ready -> {
-
-                        // Pokreni REST dohvat dok je Dashboard aktivan
-                        DisposableEffect(
-                            dashboardViewModel,
-                            state.gateway.id
-                        ) {
-
-                            // Privremeni ID testnog uređaja na backendu
-                            dashboardViewModel.startBackendPolling(
-                                "tdce-sim"
-                            )
-
-                            onDispose {
-                                dashboardViewModel.stopBackendPolling()
-                            }
-                        }
-
-                        // Podaci koje prima ViewModel
-                        val backendSignals by dashboardViewModel.backendSignals
-                            .collectAsStateWithLifecycle()
-
-                        val backendLoading by dashboardViewModel.backendLoading
-                            .collectAsStateWithLifecycle()
-
-                        val backendError by dashboardViewModel.backendError
-                            .collectAsStateWithLifecycle()
-
-                        val favourites by dashboardViewModel.favourites
-                            .collectAsStateWithLifecycle()
-
-
-                        DisposableEffect(dashboardViewModel, state.gateway.id) {
-                            dashboardViewModel.startObservingFavourites(
-                                state.gateway.id
-                            )
-
-                            onDispose {
-                                dashboardViewModel.stopObservingFavourites()
-                            }
-                        }
-
-
-                        DisposableEffect(
-                            dashboardViewModel,
-                            state.gateway.id,
-                            state.gateway.address,
-                            state.gateway.port
-                        ) {
-                            dashboardViewModel.loadCanPorts(state.gateway)
-
-                            onDispose {
-                                dashboardViewModel.stopCanPortDiscovery()
-                            }
-                        }
-
-                        val portSelection by dashboardViewModel.selectedCanPort
-                            .collectAsStateWithLifecycle()
-
-                        val activeCanPort = portSelection
-                            ?.takeIf {
-                                it.gatewayId == state.gateway.id &&
-                                        it.address == state.gateway.address &&
-                                        it.networkPort == state.gateway.port
-                            }
-                            ?.canPort
-
-
-                        val canSignals by dashboardViewModel.canSignals
-                            .collectAsStateWithLifecycle()
-
-                        val canConnectionState by dashboardViewModel.canConnectionState
-                            .collectAsStateWithLifecycle()
-
-
-                        DisposableEffect(
-                            dashboardViewModel,
-                            state.gateway.id,
-                            state.gateway.address,
-                            state.gateway.port,
-                            activeCanPort
-                        ) {
-                            if (activeCanPort != null) {
-                                dashboardViewModel.startCanWebSocket(
-                                    gateway = state.gateway,
-                                    canPort = activeCanPort
-                                )
-                            }
-
-                            onDispose {
-                                dashboardViewModel.stopCanWebSocket()
-                            }
-                        }
-
-
-                        // Dashboard samo prikazuje dobivene podatke
-
-
-                        LiveDashboardApp(
-                            gateway = state.gateway,
-                            canSignals = canSignals,
-                            canConnectionState = canConnectionState,
-                            backendSignals = backendSignals,
-                            backendLoading = backendLoading,
-                            backendError = backendError,
-                            favourites = favourites,
-                            onToggleFavourite = { signalId ->
-                                dashboardViewModel.toggleFavourite(signalId)
-                            },
-                            modifier = Modifier
-                        )
-
-
-                    }
-
-
-
-                    DashboardGatewayState.NotFound -> {
-                        Text(
-                            text = stringResource(
-                                R.string.dashboard_gateway_not_found
-                            )
-                        )
-                    }
-
-                    is DashboardGatewayState.Error -> {
-                        Text(
-                            text = state.message,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
+                )
             }
+
 
 
             composable(Routes.ALARM_RULE_LIST) { entry ->

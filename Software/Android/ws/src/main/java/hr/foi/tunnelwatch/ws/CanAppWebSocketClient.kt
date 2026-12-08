@@ -3,12 +3,10 @@ package hr.foi.tunnelwatch.ws
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
-import java.util.concurrent.TimeUnit
 import hr.foi.tunnelwatch.ws.parsers.CanAppMessageParser
 import hr.foi.tunnelwatch.core.signals.DecodedSignal
 import hr.foi.tunnelwatch.core.signals.CanConnectionState
@@ -20,10 +18,7 @@ class CanAppWebSocketClient(
     private val onSignals: (List<DecodedSignal>) -> Unit
 ) {
 
-    private val client = OkHttpClient.Builder()
-        .pingInterval(15, TimeUnit.SECONDS)
-        .build()
-
+    private val client = CanAppHttpClient.client
     private val handler = Handler(Looper.getMainLooper())
 
     private var webSocket: WebSocket? = null

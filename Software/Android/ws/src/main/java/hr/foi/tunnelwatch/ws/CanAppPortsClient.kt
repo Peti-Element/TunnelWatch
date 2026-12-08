@@ -35,8 +35,10 @@ class CanAppPortsClient {
 
         val retrofit = Retrofit.Builder()
             .baseUrl(baseUrl)
+            .client(CanAppHttpClient.client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
+
 
         val service = retrofit.create(
             CanAppPortsService::class.java

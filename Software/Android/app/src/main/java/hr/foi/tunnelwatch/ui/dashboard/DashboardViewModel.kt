@@ -12,8 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
-import hr.foi.tunnelwatch.ws.services.LatestSignalDto
-import hr.foi.tunnelwatch.ws.services.LatestSignalsService
 import kotlinx.coroutines.delay
 import hr.foi.tunnelwatch.ws.CanAppPortsClient
 import android.util.Log
@@ -21,7 +19,7 @@ import hr.foi.tunnelwatch.core.signals.DecodedSignal
 import hr.foi.tunnelwatch.core.signals.CanConnectionState
 import hr.foi.tunnelwatch.ws.CanAppWebSocketClient
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.isActive
 
 
 sealed interface DashboardGatewayState {
@@ -50,7 +48,6 @@ data class SelectedCanPort(
 
 class DashboardViewModel(
     private val gatewayRepository: GatewayRepository,
-    private val latestSignalsService: LatestSignalsService,
     private val canAppPortsClient: CanAppPortsClient,
     private val favouritesRepository: FavouritesRepository
 ) : ViewModel() {
@@ -153,9 +150,15 @@ class DashboardViewModel(
         )
     }
 
+
     fun stopCanWebSocket() {
+        // Prekini WebSocket vezu i automatski reconnect
         canWebSocketClient.disconnect()
+
+        // Ukloni signale prethodnog gatewaya
+        _canSignals.value = emptyList()
     }
+
 
 
     private val _gatewayState =
@@ -217,62 +220,6 @@ class DashboardViewModel(
         }
     }
 
-    // PELEMENT-53: Zadnje vrijednosti signala s backenda
-
-    private val _backendSignals =
-        MutableStateFlow<List<LatestSignalDto>>(emptyList())
-
-    val backendSignals = _backendSignals.asStateFlow()
-
-    private val _backendLoading = MutableStateFlow(false)
-    val backendLoading = _backendLoading.asStateFlow()
-
-    private val _backendError = MutableStateFlow(false)
-    val backendError = _backendError.asStateFlow()
-
-    private var backendPollingJob: Job? = null
-
-    fun startBackendPolling(backendGatewayId: String) {
-
-        backendPollingJob?.cancel()
-
-        _backendSignals.value = emptyList()
-        _backendLoading.value = true
-        _backendError.value = false
-
-        backendPollingJob = viewModelScope.launch {
-
-            while (true) {
-                try {
-                    val response =
-                        latestSignalsService.getLatestSignals(
-                            backendGatewayId
-                        )
-
-                    _backendSignals.value = response
-                    _backendError.value = false
-
-                } catch (e: CancellationException) {
-                    throw e
-
-                } catch (e: Exception) {
-                    _backendError.value = true
-
-                } finally {
-                    _backendLoading.value = false
-                }
-
-                delay(3000)
-            }
-        }
-    }
-
-    fun stopBackendPolling() {
-        backendPollingJob?.cancel()
-        backendPollingJob = null
-    }
-
-
     // PELEMENT-53: Dohvat CAN portova
 
     private val _selectedCanPort =
@@ -282,49 +229,72 @@ class DashboardViewModel(
 
     private var canPortsJob: Job? = null
 
-    fun loadCanPorts(gateway: Gateway) {
 
+
+    fun loadCanPorts(gateway: Gateway) {
         canPortsJob?.cancel()
+
         _selectedCanPort.value = null
+        _canConnectionState.value = CanConnectionState.CONNECTING
 
         canPortsJob = viewModelScope.launch {
-            try {
-                val response = canAppPortsClient.getPorts(
-                    address = gateway.address,
-                    networkPort = gateway.port
-                )
-
-                val port = response.ports
-                    .firstOrNull { it.enabled }
-                    ?.name
-
-                _selectedCanPort.value = port?.let {
-                    SelectedCanPort(
-                        gatewayId = gateway.id,
+            while (isActive) {
+                try {
+                    val response = canAppPortsClient.getPorts(
                         address = gateway.address,
-                        networkPort = gateway.port,
-                        canPort = it
+                        networkPort = gateway.port
+                    )
+
+                    val port = response.ports
+                        .firstOrNull { it.enabled }
+                        ?.name
+
+                    if (!port.isNullOrBlank()) {
+                        _selectedCanPort.value = SelectedCanPort(
+                            gatewayId = gateway.id,
+                            address = gateway.address,
+                            networkPort = gateway.port,
+                            canPort = port
+                        )
+
+                        Log.d(
+                            "TunnelWatchWS",
+                            "Odabrani CAN port: $port"
+                        )
+
+                        return@launch
+                    }
+
+                    // CAN App radi, ali nema dostupnog porta
+                    _canConnectionState.value =
+                        CanConnectionState.ERROR
+
+                    Log.w(
+                        "TunnelWatchWS",
+                        "Nema dostupnih CAN portova. Ponovni pokušaj..."
+                    )
+
+                } catch (e: CancellationException) {
+                    throw e
+
+                } catch (e: Exception) {
+                    // CAN App nije dostupan
+                    _canConnectionState.value =
+                        CanConnectionState.ERROR
+
+                    Log.w(
+                        "TunnelWatchWS",
+                        "CAN App nije dostupan. Ponovni pokušaj za 3 sekunde.",
+                        e
                     )
                 }
 
-                Log.d(
-                    "TunnelWatchWS",
-                    "Odabrani CAN port: $port"
-                )
-
-            } catch (e: CancellationException) {
-                throw e
-
-            } catch (e: Exception) {
-                Log.e(
-                    "TunnelWatchWS",
-                    "Greška pri dohvaćanju CAN portova",
-                    e
-                )
-                _selectedCanPort.value = null
+                delay(3_000L)
             }
         }
     }
+
+
 
     fun stopCanPortDiscovery() {
         canPortsJob?.cancel()
