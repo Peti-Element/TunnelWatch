@@ -6,7 +6,7 @@ import java.time.Instant
 
 data class Alarm(
     val id: Int,
-    val ruleId: Int,
+    val ruleId: Int?,
     val gatewayId: String,
     val signalName: String,
     val value: Double,
