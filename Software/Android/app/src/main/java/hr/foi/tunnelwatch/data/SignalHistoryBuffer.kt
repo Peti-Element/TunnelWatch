@@ -14,11 +14,15 @@ class SignalHistoryBuffer(
     private val maxPointsPerSignal: Int = DEFAULT_MAX_POINTS,
 ) {
     private val pointsByKey = HashMap<SignalKey, ArrayDeque<SignalPoint>>()
+    private val latestByKey = HashMap<SignalKey, SignalValue>()
 
     @Synchronized
     fun add(value: SignalValue) {
         if (!value.value.isFinite()) return
-
+        val latest = latestByKey[value.key]
+        if (latest == null || value.timestamp >= latest.timestamp) {
+            latestByKey[value.key] = value
+        }
         val points = pointsByKey.getOrPut(value.key) { ArrayDeque() }
         val point = SignalPoint(value.timestamp, value.value)
         val last = points.lastOrNull()
@@ -37,8 +41,12 @@ class SignalHistoryBuffer(
         pointsByKey[key]?.toList() ?: emptyList()
 
     @Synchronized
+    fun latestValue(key: SignalKey): SignalValue? = latestByKey[key]
+
+    @Synchronized
     fun clear() {
         pointsByKey.clear()
+        latestByKey.clear()
     }
 
     private fun prune(points: ArrayDeque<SignalPoint>) {

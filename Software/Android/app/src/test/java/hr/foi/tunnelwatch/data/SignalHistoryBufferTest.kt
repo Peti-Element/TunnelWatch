@@ -122,4 +122,25 @@ class SignalHistoryBufferTest {
 
         assertTrue(buffer.pointsFor(engineSpeed).isEmpty())
     }
+
+    @Test
+    fun `latest value is kept per signal`() {
+        val buffer = SignalHistoryBuffer()
+
+        buffer.add(value(1_000, 1.0))
+        buffer.add(value(2_000, 2.0))
+
+        assertEquals(2.0, buffer.latestValue(engineSpeed)?.value)
+        assertEquals("rpm", buffer.latestValue(engineSpeed)?.unit)
+    }
+
+    @Test
+    fun `late point does not replace latest value`() {
+        val buffer = SignalHistoryBuffer()
+
+        buffer.add(value(2_000, 2.0))
+        buffer.add(value(1_000, 1.0))
+
+        assertEquals(2.0, buffer.latestValue(engineSpeed)?.value)
+    }
 }
