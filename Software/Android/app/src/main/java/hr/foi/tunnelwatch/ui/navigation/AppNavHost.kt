@@ -1,19 +1,26 @@
 package hr.foi.tunnelwatch.ui.navigation
 
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -32,12 +39,17 @@ import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmRuleFormPage
 import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmRulesPage
 import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRuleFormViewModel
 import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRulesViewModel
+import hr.foi.tunnelwatch.data.SessionState
 import hr.foi.tunnelwatch.ui.common.PlaceholderScreen
 import hr.foi.tunnelwatch.ui.common.rememberLocalNetworkAccess
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormViewModel
 import hr.foi.tunnelwatch.ui.gateways.GatewayListScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayListViewModel
+import hr.foi.tunnelwatch.ui.login.LoginScreen
+import hr.foi.tunnelwatch.ui.login.LoginViewModel
+import hr.foi.tunnelwatch.ui.more.MoreScreen
+import kotlinx.coroutines.launch
 
 private object Routes {
     val GATEWAY_LIST = TopLevelDestination.GATEWAYS.route
@@ -85,9 +97,45 @@ private fun NavController.navigateToTopLevel(destination: TopLevelDestination) {
 
 @Composable
 fun AppNavHost(container: AppContainer) {
+    val sessionState by container.sessionManager.state.collectAsStateWithLifecycle()
+    // Novi ključ nakon svake prijave osigurava prazan LoginViewModel kad se korisnik kasnije odjavi.
+    var loginGeneration by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        if (container.sessionManager.state.value is SessionState.Loading) {
+            container.sessionManager.restore()
+        }
+    }
+
+    val isAuthenticated = sessionState is SessionState.Authenticated
+    LaunchedEffect(isAuthenticated) {
+        if (isAuthenticated) loginGeneration++
+    }
+
+    when (val session = sessionState) {
+        SessionState.Loading -> Surface(Modifier.fillMaxSize()) {}
+        is SessionState.Unauthenticated -> {
+            val loginViewModel = viewModel(key = "login_$loginGeneration") {
+                LoginViewModel(
+                    authRepository = container.authRepository,
+                    onAuthenticated = container.sessionManager::signIn,
+                )
+            }
+            LoginScreen(
+                viewModel = loginViewModel,
+                sessionExpired = session.sessionExpired,
+            )
+        }
+        is SessionState.Authenticated -> AuthenticatedNavHost(container)
+    }
+}
+
+@Composable
+private fun AuthenticatedNavHost(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val scope = rememberCoroutineScope()
 
     // Donja traka samo na glavnim ekranima, ne i na formama
     val showBottomBar = TopLevelDestination.entries.any { currentDestination.isOn(it) }
@@ -181,7 +229,11 @@ fun AppNavHost(container: AppContainer) {
                     onSaveFailedShown = viewModel::saveFailedShown,
                 )
             }
-            composable(Routes.MORE) { PlaceholderScreen(R.string.nav_more) }
+            composable(Routes.MORE) {
+                MoreScreen(
+                    onSignOut = { scope.launch { container.sessionManager.signOut() } },
+                )
+            }
         }
     }
 }
