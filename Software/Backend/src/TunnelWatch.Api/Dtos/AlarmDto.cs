@@ -8,6 +8,7 @@ namespace TunnelWatch.Api.Dtos
         string GatewayId,
         string SignalName,
         double Value,
+        string? Unit,
         AlarmSeverity Severity,
         DateTimeOffset RaisedAt,
         DateTimeOffset? ResolvedAt,
