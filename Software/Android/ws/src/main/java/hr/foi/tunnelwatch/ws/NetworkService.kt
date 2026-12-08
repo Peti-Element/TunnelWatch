@@ -37,11 +37,3 @@ class BackendClient(
             .build()
     }
 }
-
-object NetworkService {
-    private val defaultClient = BackendClient()
-
-    val alarmRulesService: AlarmRulesService get() = defaultClient.alarmRulesService
-    val alarmService: IAlarmsService get() = defaultClient.alarmService
-    val authService: AuthService get() = defaultClient.authService
-}

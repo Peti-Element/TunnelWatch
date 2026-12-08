@@ -2,11 +2,10 @@ package hr.foi.tunnelwatch.ws.repositories
 
 import hr.foi.tunnelwatch.core.alarmrules.AlarmRule
 import hr.foi.tunnelwatch.core.alarmrules.AlarmRuleRepository
-import hr.foi.tunnelwatch.ws.NetworkService
 import hr.foi.tunnelwatch.ws.services.AlarmRulesService
 import retrofit2.HttpException
 
-class WsAlarmRuleRepository(private val service: AlarmRulesService = NetworkService.alarmRulesService) : AlarmRuleRepository {
+class WsAlarmRuleRepository(private val service: AlarmRulesService) : AlarmRuleRepository {
 
     override suspend fun getAll(): List<AlarmRule> = service.getRules().map(AlarmRuleMapper::toDomain)
 

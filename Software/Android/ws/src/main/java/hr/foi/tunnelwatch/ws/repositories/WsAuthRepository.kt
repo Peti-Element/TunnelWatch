@@ -2,7 +2,6 @@ package hr.foi.tunnelwatch.ws.repositories
 
 import hr.foi.tunnelwatch.core.auth.AuthRepository
 import hr.foi.tunnelwatch.core.auth.LoginResult
-import hr.foi.tunnelwatch.ws.NetworkService
 import hr.foi.tunnelwatch.ws.models.LoginRequestDto
 import hr.foi.tunnelwatch.ws.services.AuthService
 import kotlin.coroutines.cancellation.CancellationException
@@ -12,7 +11,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * Sve HTTP i mrežne greške prevodi u LoginResult kako UI ne bi lovio Retrofit/OkHttp iznimke.
  */
 class WsAuthRepository(
-    private val service: AuthService = NetworkService.authService,
+    private val service: AuthService,
 ) : AuthRepository {
 
     override suspend fun login(username: String, password: String): LoginResult {
