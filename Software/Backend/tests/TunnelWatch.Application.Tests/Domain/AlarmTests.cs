@@ -18,6 +18,7 @@ namespace TunnelWatch.Application.Tests.Domain
             Assert.Equal("tdce-01", alarm.GatewayId);
             Assert.Equal("engine_coolant_temperature", alarm.SignalName);
             Assert.Equal(96.5, alarm.Value);
+            Assert.Equal("degC", alarm.Unit);
             Assert.Equal(AlarmSeverity.Critical, alarm.Severity);
             Assert.Equal(RaisedAt, alarm.RaisedAt);
             Assert.False(alarm.IsSimulated);
@@ -40,6 +41,25 @@ namespace TunnelWatch.Application.Tests.Domain
 
             Assert.Equal("tdce-01", alarm.GatewayId);
             Assert.Equal("engine_speed", alarm.SignalName);
+        }
+
+        [Fact]
+        public void Constructor_TrimsUnit()
+        {
+            var alarm = new Alarm(7, "tdce-01", "engine_speed", 1, " rpm ", AlarmSeverity.Info, RaisedAt, false);
+
+            Assert.Equal("rpm", alarm.Unit);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Constructor_SignalWithoutUnit_UnitIsNull(string? unit)
+        {
+            var alarm = new Alarm(7, "tdce-01", "parking_brake_switch", 1, unit, AlarmSeverity.Info, RaisedAt, false);
+
+            Assert.Null(alarm.Unit);
         }
 
         [Theory]
