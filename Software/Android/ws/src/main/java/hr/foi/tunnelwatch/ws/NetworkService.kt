@@ -1,6 +1,7 @@
 package hr.foi.tunnelwatch.ws
 
 import hr.foi.tunnelwatch.ws.services.AlarmRulesService
+import hr.foi.tunnelwatch.ws.services.IAlarmsService
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
@@ -13,4 +14,6 @@ object NetworkService {
         .build()
 
     val alarmRulesService: AlarmRulesService = retrofit.create(AlarmRulesService::class.java)
+
+    val alarmService: IAlarmsService = retrofit.create(IAlarmsService::class.java)
 }
