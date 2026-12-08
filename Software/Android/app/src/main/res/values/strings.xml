@@ -29,6 +29,13 @@
     <string name="error_port_not_number">Port must be a number</string>
     <string name="error_port_out_of_range">Port must be between 1 and 65535</string>
 
+    <string name="alarm_severity_info">Information</string>
+    <string name="alarm_severity_warning">Attention</string>
+    <string name="alarm_severity_critical">Critical</string>
+    <string name="alarm_notification_title">%1$s: %2$s</string>
+    <string name="alarm_notification_text">%1$s - %2$s</string>
+    <string name="alarm_notification_text_simulated">%1$s - %2$s (simulation)</string>
+
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
