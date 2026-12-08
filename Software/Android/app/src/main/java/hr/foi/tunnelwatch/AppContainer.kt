@@ -20,6 +20,7 @@ import hr.foi.tunnelwatch.ws.BackendClient
 import hr.foi.tunnelwatch.ws.repositories.WsAlarmRepository
 import hr.foi.tunnelwatch.ws.repositories.WsAlarmRuleRepository
 import hr.foi.tunnelwatch.ws.repositories.WsAuthRepository
+import hr.foi.tunnelwatch.data.SignalHistoryBuffer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -75,4 +76,5 @@ class AppContainer(context: Context) {
             shown = PreferencesShownAlarmStore(context),
         )
     )
+    val signalHistoryBuffer = SignalHistoryBuffer()
 }

@@ -36,6 +36,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import android.net.Uri
+import hr.foi.tunnelwatch.domain.SignalKey
+import hr.foi.tunnelwatch.ui.chart.SignalChartScreen
+import hr.foi.tunnelwatch.ui.chart.SignalChartViewModel
 import hr.foi.tunnelwatch.AppContainer
 import hr.foi.tunnelwatch.R
 import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmDetailsPage
@@ -73,6 +77,10 @@ private object Routes {
 
     const val NO_ID = -1L
     const val NO_RULE_ID = -1
+
+    const val SIGNAL_CHART = "signal-chart/{port}/{tag}"
+
+    fun signalChart(port: String, tag: String) = "signal-chart/${Uri.encode(port)}/${Uri.encode(tag)}"
 
     fun gatewayForm(id: Long? = null) = if (id == null) "gateways/form" else "gateways/form?id=$id"
 
@@ -283,6 +291,22 @@ private fun AuthenticatedNavHost(
                     onRetry = load,
                 )
             }
+
+            composable(
+                route = Routes.SIGNAL_CHART,
+                arguments = listOf(
+                    navArgument("port") { type = NavType.StringType },
+                    navArgument("tag") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val port = entry.arguments?.getString("port").orEmpty()
+                val tag = entry.arguments?.getString("tag").orEmpty()
+                val viewModel = viewModel {
+                    SignalChartViewModel(container.signalHistoryBuffer, SignalKey(port, tag))
+                }
+                SignalChartScreen(viewModel)
+            }
+
             composable(Routes.MORE) {
                 MoreScreen(
                     onSignOut = { scope.launch { container.sessionManager.signOut() } },
