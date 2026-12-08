@@ -46,9 +46,11 @@ class SessionManager(
         _state.value = SessionState.Unauthenticated(sessionExpired = false)
     }
 
-    /** Za PELEMENT-109: kad backend vrati 401. */
-    suspend fun expireSession() {
-        tokenStorage.clearToken()
+    /** Za PELEMENT-109: kad backend vrati 401. Zakašnjeli 401 sa starim tokenom ne odjavljuje novu sesiju. */
+    suspend fun expireSession(expiredToken: String? = null) {
+        val current = _state.value as? SessionState.Authenticated ?: return
+        if (expiredToken != null && current.token != expiredToken) return
         _state.value = SessionState.Unauthenticated(sessionExpired = true)
+        tokenStorage.clearToken()
     }
 }
