@@ -63,6 +63,7 @@ namespace TunnelWatch.Application.Tests.Alarms
             var alarm = Assert.Single(alarms.Alarms);
             Assert.Equal(AlarmState.Active, alarm.State);
             Assert.Equal(97, alarm.Value);
+            Assert.Equal("°C", alarm.Unit);
             Assert.Equal(Start.AddSeconds(10), alarm.RaisedAt);
             Assert.Equal(1, alarm.RuleId);
             Assert.Equal(AlarmSeverity.Critical, alarm.Severity);
