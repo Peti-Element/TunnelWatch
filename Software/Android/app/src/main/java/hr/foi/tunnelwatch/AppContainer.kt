@@ -44,7 +44,9 @@ class AppContainer(context: Context) {
             .addInterceptor(
                 AuthInterceptor(
                     tokenProvider = sessionManager::currentToken,
-                    onUnauthorized = { applicationScope.launch { sessionManager.expireSession() } },
+                    onUnauthorized = { expiredToken ->
+                        applicationScope.launch { sessionManager.expireSession(expiredToken) }
+                    },
                 )
             )
             .build(),

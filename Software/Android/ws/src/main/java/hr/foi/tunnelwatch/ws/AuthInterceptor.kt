@@ -5,7 +5,7 @@ import okhttp3.Response
 
 class AuthInterceptor(
     private val tokenProvider: () -> String?,
-    private val onUnauthorized: () -> Unit = {},
+    private val onUnauthorized: (String) -> Unit = {},
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -21,8 +21,8 @@ class AuthInterceptor(
                 .header("Authorization", "Bearer $token")
                 .build()
             val response = chain.proceed(newRequest)
-            if (response.code == 401) {
-                onUnauthorized()
+            if (response.code == HTTP_UNAUTHORIZED) {
+                onUnauthorized(token)
             }
             return response
         }
@@ -32,5 +32,6 @@ class AuthInterceptor(
 
     private companion object {
         const val LOGIN_PATH = "/api/auth/login"
+        const val HTTP_UNAUTHORIZED = 401
     }
 }

@@ -16,6 +16,7 @@ class AuthInterceptorTest {
     private lateinit var client: OkHttpClient
     private var token: String? = null
     private var unauthorizedCalls = 0
+    private var lastUnauthorizedToken: String? = null
 
     @Before
     fun setUp() {
@@ -23,11 +24,15 @@ class AuthInterceptorTest {
         server.start()
         token = null
         unauthorizedCalls = 0
+        lastUnauthorizedToken = null
         client = OkHttpClient.Builder()
             .addInterceptor(
                 AuthInterceptor(
                     tokenProvider = { token },
-                    onUnauthorized = { unauthorizedCalls++ },
+                    onUnauthorized = { expiredToken ->
+                        unauthorizedCalls++
+                        lastUnauthorizedToken = expiredToken
+                    },
                 )
             )
             .build()
@@ -78,6 +83,7 @@ class AuthInterceptorTest {
 
         assertEquals(401, code)
         assertEquals(1, unauthorizedCalls)
+        assertEquals("jwt", lastUnauthorizedToken)
     }
 
     @Test
