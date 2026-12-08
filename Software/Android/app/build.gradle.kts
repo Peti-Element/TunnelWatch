@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":ws"))
     implementation(project(":alarm_rules"))
+    implementation(project(":notification_local"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

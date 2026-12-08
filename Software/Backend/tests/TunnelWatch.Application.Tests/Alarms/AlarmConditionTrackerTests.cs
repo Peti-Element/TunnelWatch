@@ -73,6 +73,28 @@ namespace TunnelWatch.Application.Tests.Alarms
         }
 
         [Fact]
+        public void LastSeen_IsTimestampOfNewestSample()
+        {
+            Assert.Null(tracker.LastSeen(RuleId));
+
+            tracker.Observe(RuleId, true, Start);
+            tracker.Observe(RuleId, false, Start.AddSeconds(5));
+            tracker.Observe(RuleId, true, Start.AddSeconds(2));
+
+            Assert.Equal(Start.AddSeconds(5), tracker.LastSeen(RuleId));
+        }
+
+        [Fact]
+        public void Forget_ClearsLastSeen()
+        {
+            tracker.Observe(RuleId, true, Start);
+
+            tracker.Forget(RuleId);
+
+            Assert.Null(tracker.LastSeen(RuleId));
+        }
+
+        [Fact]
         public void Rules_AreTrackedSeparately()
         {
             ObserveAt(0, true, ruleId: 1);

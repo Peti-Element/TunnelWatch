@@ -1,8 +1,4 @@
 ﻿using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Text;
 using TunnelWatch.Domain.Alarms;
 using TunnelWatch.Domain.Signals;
 
@@ -27,12 +23,12 @@ namespace TunnelWatch.Application.Alarms
             {
                 foreach (var rule in enabledRules.Where(r => r.GatewayId == signal.GatewayId && r.SignalName == signal.Name))
                 {
-                    await EvaluationRuleAsync(rule, signal, cancellationToken);
+                    await EvaluateRuleAsync(rule, signal, cancellationToken);
                 }
             }
         }
 
-        private async Task EvaluationRuleAsync(AlarmRule rule, MachineSignal signal, CancellationToken cancellationToken)
+        private async Task EvaluateRuleAsync(AlarmRule rule, MachineSignal signal, CancellationToken cancellationToken)
         {
             if(tracker.IsStale(rule.Id, signal.Timestamp))
             {

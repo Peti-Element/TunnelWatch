@@ -1,5 +1,7 @@
 package hr.foi.tunnelwatch.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -40,6 +43,10 @@ import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmRulesPage
 import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRuleFormViewModel
 import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRulesViewModel
 import hr.foi.tunnelwatch.data.SessionState
+import hr.foi.tunnelwatch.notification_local.NotificationPermission
+import hr.foi.tunnelwatch.notification_local.rememberNotificationPermissionRequest
+import hr.foi.tunnelwatch.notification_local.rememberNotificationsEnabled
+import hr.foi.tunnelwatch.notification_local.ui.components.NotificationDisabledBanner
 import hr.foi.tunnelwatch.ui.common.PlaceholderScreen
 import hr.foi.tunnelwatch.ui.common.rememberLocalNetworkAccess
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormScreen
@@ -199,16 +206,26 @@ private fun AuthenticatedNavHost(container: AppContainer) {
             composable(Routes.ALARM_RULE_LIST) { entry ->
                 val viewModel = viewModel { AlarmRulesViewModel(container.alarmRuleRepository) }
                 val loadRules = rememberLocalNetworkAccess(onReady = viewModel::load)
-                LaunchedEffect(Unit) { loadRules() }
-                AlarmRulesPage(
-                    state = viewModel.state,
-                    onAddRule = { entry.ifResumed { navController.navigate(Routes.alarmRuleForm()) } },
-                    onEditRule = { id -> entry.ifResumed { navController.navigate(Routes.alarmRuleForm(id)) } },
-                    onEnabledChange = viewModel::setEnabled,
-                    onDeleteRule = viewModel::delete,
-                    onRetry = loadRules,
-                    onActionFailedShown = viewModel::actionFailedShown,
-                )
+                val requestNotificationsThenLoad = rememberNotificationPermissionRequest(onDone = loadRules)
+                val notificationsEnabled = rememberNotificationsEnabled()
+                val context = LocalContext.current
+                LaunchedEffect(Unit) { requestNotificationsThenLoad() }
+                Column {
+                    if(!notificationsEnabled) {
+                        NotificationDisabledBanner(onOpenSettings = { NotificationPermission.openSettings(context) })
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        AlarmRulesPage(
+                            state = viewModel.state,
+                            onAddRule = { entry.ifResumed { navController.navigate(Routes.alarmRuleForm()) } },
+                            onEditRule = { id -> entry.ifResumed { navController.navigate(Routes.alarmRuleForm(id)) } },
+                            onEnabledChange = viewModel::setEnabled,
+                            onDeleteRule = viewModel::delete,
+                            onRetry = loadRules,
+                            onActionFailedShown = viewModel::actionFailedShown,
+                        )
+                    }
+                }
             }
             composable(
                 route = Routes.ALARM_RULE_FORM,
