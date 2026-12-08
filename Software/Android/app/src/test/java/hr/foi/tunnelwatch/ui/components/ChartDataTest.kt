@@ -1,4 +1,4 @@
-package hr.foi.tunnelwatch.ui.chart
+package hr.foi.tunnelwatch.ui.components
 
 import hr.foi.tunnelwatch.domain.SignalPoint
 import org.junit.Assert.assertEquals
@@ -64,5 +64,19 @@ class ChartDataTest {
         assertEquals("769.63", formatValue(769.625))
         assertEquals("41.6", formatValue(41.6))
         assertEquals("100", formatValue(100.0))
+    }
+
+    @Test
+    fun `downsampled line ends at the newest point`() {
+        val input = List(1_000) { SignalPoint(it.toLong(), if (it == 999) 5.0 else (it % 10).toDouble()) }
+
+        val result = downsample(input, maxBuckets = 10)
+
+        assertEquals(input.last(), result.last())
+    }
+
+    @Test
+    fun `negative value rounded to zero is shown as zero`() {
+        assertEquals("0", formatValue(-0.001))
     }
 }

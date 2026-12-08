@@ -1,4 +1,4 @@
-package hr.foi.tunnelwatch.ui.chart
+package hr.foi.tunnelwatch.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +23,8 @@ import hr.foi.tunnelwatch.R
 import hr.foi.tunnelwatch.data.SignalHistoryBuffer
 import hr.foi.tunnelwatch.domain.SignalPoint
 import kotlin.math.sin
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun SignalLineChart(
@@ -52,6 +54,13 @@ fun SignalLineChart(
     val lineColor = if (isStale) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
 
+    val chartDescription = stringResource(
+        R.string.chart_content_description,
+        formatValue(last.value) + unitSuffix,
+        formatValue(min) + unitSuffix,
+        formatValue(max) + unitSuffix,
+    )
+
     Column(modifier.fillMaxWidth()) {
         Text(
             text = formatValue(last.value) + unitSuffix,
@@ -72,6 +81,7 @@ fun SignalLineChart(
                 .fillMaxWidth()
                 .height(200.dp)
                 .padding(vertical = 8.dp)
+                .semantics { contentDescription = chartDescription }
         ) {
             val endTime = last.timestamp
             val startTime = endTime - windowMillis

@@ -1,4 +1,4 @@
-package hr.foi.tunnelwatch.ui.chart
+package hr.foi.tunnelwatch.ui.components
 
 import hr.foi.tunnelwatch.domain.SignalPoint
 import java.time.Instant
@@ -26,11 +26,13 @@ fun downsample(points: List<SignalPoint>, maxBuckets: Int): List<SignalPoint> {
     if (maxBuckets <= 0 || points.size <= maxBuckets * 2) return points
 
     val bucketSize = ceil(points.size / maxBuckets.toDouble()).toInt()
-    return points.chunked(bucketSize).flatMap { bucket ->
+    val reduced = points.chunked(bucketSize).flatMap { bucket ->
         val low = bucket.minBy { it.value }
         val high = bucket.maxBy { it.value }
         if (low === high) listOf(low) else listOf(low, high).sortedBy { it.timestamp }
     }
+    // The line has to end at the newest value shown above the chart.
+    return if (reduced.last() === points.last()) reduced else reduced + points.last()
 }
 
 fun formatValue(value: Double): String =
