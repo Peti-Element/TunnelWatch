@@ -4,10 +4,11 @@ using System.Text;
 
 namespace TunnelWatch.Application.Alarms
 {
-    public sealed class RuleChangeHandler(IAlarmRepository alarms, AlarmConditionTracker tracker, TimeProvider time)
+    public sealed class RuleChangeHandler(IAlarmRepository alarms, AlarmConditionTracker tracker)
     {
         public async Task ResolveActiveAlarmAsync(int ruleId, CancellationToken cancellationToken)
         {
+            var lastSignalAt = tracker.LastSeen(ruleId);
             tracker.Forget(ruleId);
 
             var active = await alarms.FindActiveRuleAsync(ruleId, cancellationToken);
@@ -16,8 +17,8 @@ namespace TunnelWatch.Application.Alarms
                 return;
             }
 
-            var now = time.GetUtcNow();
-            active.Resolve(now < active.RaisedAt ? active.RaisedAt : now);
+            var resolvedAt = lastSignalAt is { } seen && seen > active.RaisedAt ? seen : active.RaisedAt;
+            active.Resolve(resolvedAt);
         }
     }
 }

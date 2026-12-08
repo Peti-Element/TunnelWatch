@@ -8,6 +8,7 @@ import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -49,6 +50,7 @@ class RetrofitGatewayHealthCheckerTest {
         val request = server.takeRequest(1, TimeUnit.SECONDS)
         assertEquals("GET", request?.method)
         assertEquals("/api/v1/health", request?.path)
+        assertNull(request?.getHeader("Authorization"))
     }
 
     @Test

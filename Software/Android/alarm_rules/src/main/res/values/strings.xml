@@ -37,4 +37,12 @@
     <string name="severity_info">Informacija</string>
     <string name="severity_warning">Upozorenje</string>
     <string name="severity_critical">Kritično</string>
+
+
+    <string name="alarm_details_back">Natrag</string>
+    <string name="alarm_details_gateway">Uređaj</string>
+    <string name="alarm_details_raised_at">Nastao</string>
+    <string name="alarm_details_simulated">Alarm je nastao na simuliranom uređaju.</string>
+    <string name="alarm_details_not_active">Alarm više nije aktivan.</string>
+    <string name="alarm_details_load_error">Alarm nije moguće učitati. Provjerite vezu s poslužiteljem.</string>
 </resources>
