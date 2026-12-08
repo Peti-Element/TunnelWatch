@@ -36,6 +36,9 @@ builder.Services.AddScoped<IAlarmRepository, AlarmRepository>();
 // Uređaji čiji ID počinje nekim od ovih prefiksa šalju simulirane podatke, pa su i njihovi alarmi označeni kao simulirani.
 var simulatedGatewayPrefixes = builder.Configuration.GetSection("Alarms:SimulatedGatewayPrefixes").Get<string[]>() ?? [];
 builder.Services.AddSingleton(new SimulatedGatewayDetector(simulatedGatewayPrefixes));
+builder.Services.AddSingleton<AlarmConditionTracker>();
+builder.Services.AddScoped<AlarmEvaluationService>();
+builder.Services.AddScoped<RuleChangeHandler>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<LoginService>();
 

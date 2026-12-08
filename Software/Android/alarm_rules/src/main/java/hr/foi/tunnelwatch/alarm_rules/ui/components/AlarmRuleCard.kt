@@ -39,7 +39,7 @@ fun AlarmRuleCard(
                 Text(rule.signalName, style = MaterialTheme.typography.titleMedium)
                 Text(rule.conditionText, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "${rule.gatewayId} · ${severityText(rule.severity)}",
+                    "${rule.gatewayId} - ${severityText(rule.severity)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
