@@ -2,6 +2,7 @@ package hr.foi.tunnelwatch.ws
 
 import hr.foi.tunnelwatch.ws.services.AlarmRulesService
 import hr.foi.tunnelwatch.ws.services.AuthService
+import hr.foi.tunnelwatch.ws.services.IAlarmsService
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -22,6 +23,7 @@ class BackendClient(
         .build()
 
     val alarmRulesService: AlarmRulesService = retrofit.create(AlarmRulesService::class.java)
+    val alarmService: IAlarmsService = retrofit.create(IAlarmsService::class.java)
     val authService: AuthService = retrofit.create(AuthService::class.java)
 
     companion object {
@@ -40,5 +42,6 @@ object NetworkService {
     private val defaultClient = BackendClient()
 
     val alarmRulesService: AlarmRulesService get() = defaultClient.alarmRulesService
+    val alarmService: IAlarmsService get() = defaultClient.alarmService
     val authService: AuthService get() = defaultClient.authService
 }

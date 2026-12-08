@@ -8,4 +8,10 @@
     <string name="channel_critical_description">Kritični alarmi, sa zvukom i vibracijom</string>
     <string name="notifications_disabled">Obavijesti o alarmima nisu uključene</string>
     <string name="notifications_enable">Uključi</string>
+    <string name="alarm_severity_info">Informacija</string>
+    <string name="alarm_severity_warning">Upozorenje</string>
+    <string name="alarm_severity_critical">Kritično</string>
+    <string name="alarm_notification_title">%1$s: %2$s</string>
+    <string name="alarm_notification_text">%1$s - %2$s</string>
+    <string name="alarm_notification_text_simulated">%1$s - %2$s (simulacija)</string>
 </resources>

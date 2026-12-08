@@ -11,13 +11,14 @@ namespace TunnelWatch.Domain.Alarms
         public string GatewayId { get; private set; }
         public string SignalName { get; private set; }
         public double Value { get; private set; }
+        public string? Unit { get; private set; }
         public AlarmSeverity Severity { get; private set; }
         public AlarmState State { get; private set; }
         public DateTimeOffset RaisedAt { get; private set; }
         public DateTimeOffset? ResolvedAt { get; private set; }
         public bool IsSimulated { get; private set; }
 
-        public Alarm(int ruleId, string gatewayId, string signalName, double value, AlarmSeverity severity, DateTimeOffset raisedAt, bool isSimulated)
+        public Alarm(int ruleId, string gatewayId, string signalName, double value, string? unit, AlarmSeverity severity, DateTimeOffset raisedAt, bool isSimulated)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(gatewayId);
             ArgumentException.ThrowIfNullOrWhiteSpace(signalName);
@@ -36,6 +37,7 @@ namespace TunnelWatch.Domain.Alarms
             GatewayId = gatewayId.Trim();
             SignalName = signalName.Trim();
             Value = value;
+            Unit = string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
             Severity = severity;
             RaisedAt = raisedAt.ToUniversalTime();
             IsSimulated = isSimulated;

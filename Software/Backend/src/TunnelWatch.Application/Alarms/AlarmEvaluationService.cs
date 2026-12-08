@@ -60,7 +60,7 @@ namespace TunnelWatch.Application.Alarms
                 return;
             }
 
-            var alarm = new Alarm(rule.Id, rule.GatewayId, rule.SignalName, signal.Value, rule.Severity, signal.Timestamp, simulatedGateway.IsSimulated(signal.GatewayId));
+            var alarm = new Alarm(rule.Id, rule.GatewayId, rule.SignalName, signal.Value, signal.Unit, rule.Severity, signal.Timestamp, simulatedGateway.IsSimulated(signal.GatewayId));
             await alarms.AddAsync(alarm, cancellationToken);
             logger.LogInformation("Alarm {AlarmId} podignut: {Gateway}/{Signal} = {Value} ({Severity})", alarm.Id, rule.GatewayId, rule.SignalName, signal.Value, rule.Severity);
         }

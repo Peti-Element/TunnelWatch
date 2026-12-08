@@ -7,7 +7,7 @@ namespace TunnelWatch.Application.Tests.Domain
         private static readonly DateTimeOffset RaisedAt = new(2026, 12, 3, 10, 0, 0, TimeSpan.Zero);
 
         private static Alarm CoolantAlarm() =>
-            new(7, "tdce-01", "engine_coolant_temperature", 96.5, AlarmSeverity.Critical, RaisedAt, false);
+            new(7, "tdce-01", "engine_coolant_temperature", 96.5, "degC", AlarmSeverity.Critical, RaisedAt, false);
 
         [Fact]
         public void Constructor_ValidAlarm_IsActiveWithAllFields()
@@ -18,6 +18,7 @@ namespace TunnelWatch.Application.Tests.Domain
             Assert.Equal("tdce-01", alarm.GatewayId);
             Assert.Equal("engine_coolant_temperature", alarm.SignalName);
             Assert.Equal(96.5, alarm.Value);
+            Assert.Equal("degC", alarm.Unit);
             Assert.Equal(AlarmSeverity.Critical, alarm.Severity);
             Assert.Equal(RaisedAt, alarm.RaisedAt);
             Assert.False(alarm.IsSimulated);
@@ -28,7 +29,7 @@ namespace TunnelWatch.Application.Tests.Domain
         [Fact]
         public void Constructor_SimulatedAlarm_IsMarkedAsSimulated()
         {
-            var alarm = new Alarm(7, "tdce-sim", "engine_coolant_temperature", 96.5, AlarmSeverity.Critical, RaisedAt, true);
+            var alarm = new Alarm(7, "tdce-sim", "engine_coolant_temperature", 96.5, "degC", AlarmSeverity.Critical, RaisedAt, true);
 
             Assert.True(alarm.IsSimulated);
         }
@@ -36,10 +37,29 @@ namespace TunnelWatch.Application.Tests.Domain
         [Fact]
         public void Constructor_TrimsGatewayAndSignal()
         {
-            var alarm = new Alarm(7, " tdce-01 ", " engine_speed ", 1, AlarmSeverity.Info, RaisedAt, false);
+            var alarm = new Alarm(7, " tdce-01 ", " engine_speed ", 1, null, AlarmSeverity.Info, RaisedAt, false);
 
             Assert.Equal("tdce-01", alarm.GatewayId);
             Assert.Equal("engine_speed", alarm.SignalName);
+        }
+
+        [Fact]
+        public void Constructor_TrimsUnit()
+        {
+            var alarm = new Alarm(7, "tdce-01", "engine_speed", 1, " rpm ", AlarmSeverity.Info, RaisedAt, false);
+
+            Assert.Equal("rpm", alarm.Unit);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Constructor_SignalWithoutUnit_UnitIsNull(string? unit)
+        {
+            var alarm = new Alarm(7, "tdce-01", "parking_brake_switch", 1, unit, AlarmSeverity.Info, RaisedAt, false);
+
+            Assert.Null(alarm.Unit);
         }
 
         [Theory]
@@ -48,7 +68,7 @@ namespace TunnelWatch.Application.Tests.Domain
         [InlineData("tdce-01", "")]
         public void Constructor_EmptyGatewayOrSignal_Throws(string gatewayId, string signalName)
         {
-            Assert.ThrowsAny<ArgumentException>(() => new Alarm(7, gatewayId, signalName, 1, AlarmSeverity.Info, RaisedAt, false));
+            Assert.ThrowsAny<ArgumentException>(() => new Alarm(7, gatewayId, signalName, 1, null, AlarmSeverity.Info, RaisedAt, false));
         }
 
         [Theory]
@@ -56,13 +76,13 @@ namespace TunnelWatch.Application.Tests.Domain
         [InlineData(double.PositiveInfinity)]
         public void Constructor_ValueNotANumber_Throws(double value)
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new Alarm(7, "tdce-01", "engine_speed", value, AlarmSeverity.Info, RaisedAt, false));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Alarm(7, "tdce-01", "engine_speed", value, null, AlarmSeverity.Info, RaisedAt, false));
         }
 
         [Fact]
         public void Constructor_UnknownSeverity_Throws()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new Alarm(7, "tdce-01", "engine_speed", 1, (AlarmSeverity)99, RaisedAt, false));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Alarm(7, "tdce-01", "engine_speed", 1, null, (AlarmSeverity)99, RaisedAt, false));
         }
 
         [Fact]
@@ -103,7 +123,7 @@ namespace TunnelWatch.Application.Tests.Domain
         public void TimesWithLocalOffset_AreStoredInUtc()
         {
             var local = new DateTimeOffset(2026, 12, 3, 11, 0, 0, TimeSpan.FromHours(1));
-            var alarm = new Alarm(7, "tdce-01", "engine_speed", 1, AlarmSeverity.Info, local, false);
+            var alarm = new Alarm(7, "tdce-01", "engine_speed", 1, null, AlarmSeverity.Info, local, false);
 
             alarm.Resolve(local.AddMinutes(3));
 

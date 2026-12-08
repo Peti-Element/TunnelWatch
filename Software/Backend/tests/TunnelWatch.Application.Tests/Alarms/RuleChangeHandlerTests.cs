@@ -19,7 +19,7 @@ namespace TunnelWatch.Application.Tests.Alarms
 
         private Alarm AddActiveAlarm(int ruleId = RuleId)
         {
-            var alarm = new Alarm(ruleId, "tdce-01", "engine_coolant_temperature", 97, AlarmSeverity.Critical, RaisedAt, false);
+            var alarm = new Alarm(ruleId, "tdce-01", "engine_coolant_temperature", 97, "degC", AlarmSeverity.Critical, RaisedAt, false);
             alarms.Alarms.Add(alarm);
             return alarm;
         }

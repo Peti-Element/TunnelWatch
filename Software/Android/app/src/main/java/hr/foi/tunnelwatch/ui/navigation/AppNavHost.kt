@@ -38,8 +38,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import hr.foi.tunnelwatch.AppContainer
 import hr.foi.tunnelwatch.R
+import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmDetailsPage
 import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmRuleFormPage
 import hr.foi.tunnelwatch.alarm_rules.navigation.components.AlarmRulesPage
+import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmDetailsViewModel
 import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRuleFormViewModel
 import hr.foi.tunnelwatch.alarm_rules.viewmodels.AlarmRulesViewModel
 import hr.foi.tunnelwatch.data.SessionState
@@ -63,6 +65,7 @@ private object Routes {
     const val GATEWAY_FORM = "gateways/form?id={id}"
     val ALARM_RULE_LIST = TopLevelDestination.ALARMS.route
     const val ALARM_RULE_FORM = "alarm-rules/form?id={id}"
+    const val ALARM_DETAILS = "alarms/{id}"
     val MORE = TopLevelDestination.MORE.route
 
     // Kartica Dashboard otvara "dashboard" (bez gatewaya), gumb Open dashboard otvara dashboard(id)
@@ -76,6 +79,8 @@ private object Routes {
     fun alarmRuleForm(id: Int? = null) = if (id == null) "alarm-rules/form" else "alarm-rules/form?id=$id"
 
     fun dashboard(gatewayId: Long) = "dashboard?gatewayId=$gatewayId"
+
+    fun alarmDetails(id: Int) = "alarms/$id"
 }
 
 /**
@@ -103,7 +108,11 @@ private fun NavController.navigateToTopLevel(destination: TopLevelDestination) {
 }
 
 @Composable
-fun AppNavHost(container: AppContainer) {
+fun AppNavHost(
+    container: AppContainer,
+    alarmToOpen: Int? = null,
+    onAlarmOpened: () -> Unit = {},
+) {
     val sessionState by container.sessionManager.state.collectAsStateWithLifecycle()
     // Novi ključ nakon svake prijave osigurava prazan LoginViewModel kad se korisnik kasnije odjavi.
     var loginGeneration by rememberSaveable { mutableIntStateOf(0) }
@@ -133,16 +142,30 @@ fun AppNavHost(container: AppContainer) {
                 sessionExpired = session.sessionExpired,
             )
         }
-        is SessionState.Authenticated -> AuthenticatedNavHost(container)
+        is SessionState.Authenticated -> AuthenticatedNavHost(
+            container = container,
+            alarmToOpen = alarmToOpen,
+            onAlarmOpened = onAlarmOpened,
+        )
     }
 }
 
 @Composable
-private fun AuthenticatedNavHost(container: AppContainer) {
+private fun AuthenticatedNavHost(
+    container: AppContainer,
+    alarmToOpen: Int?,
+    onAlarmOpened: () -> Unit,
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(alarmToOpen) {
+        val id = alarmToOpen ?: return@LaunchedEffect
+        navController.navigate(Routes.alarmDetails(id)) { launchSingleTop = true }
+        onAlarmOpened()
+    }
 
     // Donja traka samo na glavnim ekranima, ne i na formama
     val showBottomBar = TopLevelDestination.entries.any { currentDestination.isOn(it) }
@@ -244,6 +267,20 @@ private fun AuthenticatedNavHost(container: AppContainer) {
                     onSaved = { navController.popBackStack() },
                     onRetryLoad = viewModel::load,
                     onSaveFailedShown = viewModel::saveFailedShown,
+                )
+            }
+            composable(
+                route = Routes.ALARM_DETAILS,
+                arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            ) { entry ->
+                val id = entry.arguments?.getInt("id") ?: return@composable
+                val viewModel = viewModel(key = "alarm-$id") { AlarmDetailsViewModel(container.alarmRepository, id) }
+                val load = rememberLocalNetworkAccess(onReady = viewModel::load)
+                LaunchedEffect(Unit) { load() }
+                AlarmDetailsPage(
+                    state = viewModel.state,
+                    onBack = { entry.ifResumed { navController.popBackStack() } },
+                    onRetry = load,
                 )
             }
             composable(Routes.MORE) {
