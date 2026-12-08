@@ -40,4 +40,27 @@
     <string name="chart_min">Min %1$s</string>
     <string name="chart_max">Max %1$s</string>
     <string name="chart_content_description">Signal chart for the last 5 minutes. Current %1$s, min %2$s, max %3$s</string>
+
+    <string name="login_title">Prijava</string>
+    <string name="login_subtitle">Pristupite svom TunnelWatch računu</string>
+    <string name="login_badge">TW</string>
+    <string name="login_welcome">Dobrodošli natrag</string>
+    <string name="login_welcome_subtitle">Prijavite se za nastavak praćenja</string>
+    <string name="login_username">Korisničko ime</string>
+    <string name="login_username_placeholder">Unesite korisničko ime</string>
+    <string name="login_password">Lozinka</string>
+    <string name="login_show_password">Prikaži</string>
+    <string name="login_hide_password">Sakrij</string>
+    <string name="login_submit">Prijava</string>
+    <string name="login_submitting">Prijava u tijeku…</string>
+    <string name="login_field_required">Obavezno polje</string>
+    <string name="login_error_invalid_credentials">Pogrešno korisničko ime ili lozinka</string>
+    <string name="login_error_network">Poslužitelj nije dostupan. Pokušajte ponovno.</string>
+    <string name="login_session_expired">Sesija je istekla. Prijavite se ponovno.</string>
+
+    <string name="more_title">Više</string>
+    <string name="more_subtitle">Korisnički račun i postavke aplikacije</string>
+    <string name="more_account_title">Korisnički račun</string>
+    <string name="more_logout_description">Odjava briše spremljenu sesiju na ovom uređaju.</string>
+    <string name="more_logout">Odjava</string>
 </resources>

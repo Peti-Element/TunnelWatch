@@ -50,7 +50,7 @@ internal object AlarmRuleMapper {
         operatorToApi.entries.firstOrNull { it.value == value }?.key
             ?: throw IllegalArgumentException("Nepoznat operator s backenda: $value")
 
-    private fun severityFromApi(value: String): AlarmSeverity =
+    fun severityFromApi(value: String): AlarmSeverity =
         severityToApi.entries.firstOrNull { it.value.equals(value, ignoreCase = true) }?.key
             ?: throw IllegalArgumentException("Nepoznata ozbiljnost s backenda: $value")
 }

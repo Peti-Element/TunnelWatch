@@ -71,6 +71,11 @@ namespace TunnelWatch.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("state");
 
+                    b.Property<string>("Unit")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("unit");
+
                     b.Property<double>("Value")
                         .HasColumnType("double precision")
                         .HasColumnName("value");
@@ -234,13 +239,6 @@ namespace TunnelWatch.Infrastructure.Persistence.Migrations
                     b.ToTable("signal_history", (string)null);
                 });
 
-            modelBuilder.Entity("TunnelWatch.Domain.Alarms.Alarm", b =>
-                {
-                    b.HasOne("TunnelWatch.Domain.Alarms.AlarmRule", null)
-                        .WithMany()
-                        .HasForeignKey("RuleId")
-                        .OnDelete(DeleteBehavior.SetNull);
-                });
             modelBuilder.Entity("TunnelWatch.Domain.Users.User", b =>
                 {
                     b.Property<int>("Id")
@@ -268,6 +266,14 @@ namespace TunnelWatch.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("TunnelWatch.Domain.Alarms.Alarm", b =>
+                {
+                    b.HasOne("TunnelWatch.Domain.Alarms.AlarmRule", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("TunnelWatch.Domain.Signals.LatestSignalValue", b =>
