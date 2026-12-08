@@ -198,6 +198,10 @@ button.button {
   margin: 0;
 }
 
+.header-logout {
+  margin: 0 0 0 auto;
+}
+
 .button-primary {
   background: var(--accent);
   border-color: var(--accent);
