@@ -48,7 +48,8 @@ class SessionManager(
 
     /** Za PELEMENT-109: kad backend vrati 401. */
     suspend fun expireSession() {
-        tokenStorage.clearToken()
+        if (_state.value !is SessionState.Authenticated) return
         _state.value = SessionState.Unauthenticated(sessionExpired = true)
+        tokenStorage.clearToken()
     }
 }
