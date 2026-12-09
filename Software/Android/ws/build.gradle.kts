@@ -32,4 +32,6 @@ dependencies {
     testImplementation(libs.mockwebserver)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    // PELEMENT-53: CAN App WebSocket komunikacija
+    implementation(libs.okhttp)
 }

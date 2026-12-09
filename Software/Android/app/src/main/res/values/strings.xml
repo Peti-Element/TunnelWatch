@@ -34,6 +34,29 @@
     <string name="delete">Delete</string>
     <string name="edit">Edit</string>
 
+    <string name="dashboard_connection_connecting">Povezivanje...</string>
+    <string name="dashboard_connection_connected">Povezano</string>
+    <string name="dashboard_connection_waiting">Čekanje podataka...</string>
+    <string name="dashboard_connection_error">Greška pri povezivanju</string>
+
+
+    <string name="dashboard_local_network_permission_denied">Pristup lokalnoj mreži nije dopušten. Za povezivanje s CAN uređajem potrebno je odobriti dozvolu.</string>
+    <string name="dashboard_retry_permission">Pokušaj ponovno</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Live dashboard</string>
+    <string name="dashboard_subtitle">Current signal values and connection state</string>
+    <string name="dashboard_live_signals">Live signals</string>
+    <string name="dashboard_show_all_signals">★ All signals</string>
+    <string name="dashboard_show_favourites">☆ Favourites</string>
+
+
+    <string name="dashboard_backend_unavailable">Backend nije dostupan.</string>
+
+
+    <string name="dashboard_select_gateway">Odaberi gateway</string>
+    <string name="dashboard_no_gateways">Nema spremljenih gatewaya. Dodaj gateway na kartici Gateways.</string>
+    <string name="dashboard_gateway_not_found">Odabrani gateway nije pronađen.</string>
     <string name="chart_waiting_for_data">Waiting for data…</string>
     <string name="chart_last_update">Last update %1$s</string>
     <string name="chart_no_new_data">No new data since %1$s</string>

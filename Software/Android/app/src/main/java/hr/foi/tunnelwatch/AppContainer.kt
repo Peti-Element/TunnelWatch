@@ -19,6 +19,9 @@ import hr.foi.tunnelwatch.ws.AuthInterceptor
 import hr.foi.tunnelwatch.ws.BackendClient
 import hr.foi.tunnelwatch.ws.repositories.WsAlarmRepository
 import hr.foi.tunnelwatch.ws.repositories.WsAlarmRuleRepository
+import hr.foi.tunnelwatch.ws.CanAppPortsClient
+import hr.foi.tunnelwatch.data.FavouritesRepository
+
 import hr.foi.tunnelwatch.ws.repositories.WsAuthRepository
 import hr.foi.tunnelwatch.data.SignalHistoryBuffer
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +59,11 @@ class AppContainer(context: Context) {
     val authRepository: AuthRepository = WsAuthRepository(backendClient.authService)
 
     val gatewayRepository = GatewayRepository(database.gatewayDao())
+    
+        // PELEMENT-53: CAN App komunikacija
+    val canAppPortsClient = CanAppPortsClient()
+
+    val favouritesRepository = FavouritesRepository(context.applicationContext)
 
     /** Zasebni OkHttp klijent bez AuthInterceptora — JWT nikad ne ide prema CAN Appu. */
     val gatewayHealthChecker: GatewayHealthChecker = RetrofitGatewayHealthChecker()

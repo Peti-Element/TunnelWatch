@@ -1,3 +1,4 @@
+
 package hr.foi.tunnelwatch
 
 import android.content.Context
@@ -21,6 +22,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
         val container = (application as TunnelWatchApplication).container
 

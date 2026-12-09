@@ -55,6 +55,7 @@ import hr.foi.tunnelwatch.notification_local.rememberNotificationsEnabled
 import hr.foi.tunnelwatch.notification_local.ui.components.NotificationDisabledBanner
 import hr.foi.tunnelwatch.ui.common.PlaceholderScreen
 import hr.foi.tunnelwatch.ui.common.rememberLocalNetworkAccess
+import hr.foi.tunnelwatch.ui.dashboard.DashboardRoute
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormScreen
 import hr.foi.tunnelwatch.ui.gateways.GatewayFormViewModel
 import hr.foi.tunnelwatch.ui.gateways.GatewayListScreen
@@ -224,16 +225,38 @@ private fun AuthenticatedNavHost(
                     onDone = { entry.ifResumed { navController.popBackStack() } },
                 )
             }
+
+
+
             composable(
                 route = Routes.DASHBOARD,
-                arguments = listOf(navArgument("gatewayId") {
-                    type = NavType.LongType
-                    defaultValue = Routes.NO_ID
-                }),
-            ) {
-                // Mjesto za dashboard ekran (PELEMENT-53); gatewayId je NO_ID ako gateway nije odabran
-                PlaceholderScreen(R.string.nav_dashboard)
+                arguments = listOf(
+                    navArgument("gatewayId") {
+                        type = NavType.LongType
+                        defaultValue = Routes.NO_ID
+                    }
+                )
+            ) { entry ->
+
+                val selectedGatewayId = entry.arguments
+                    ?.getLong("gatewayId")
+                    ?.takeIf { it > 0L }
+
+                DashboardRoute(
+                    container = container,
+                    selectedGatewayId = selectedGatewayId,
+                    onSelectGateway = { gatewayId ->
+                        navController.navigate(
+                            Routes.dashboard(gatewayId)
+                        ) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
+
+
+
             composable(Routes.ALARM_RULE_LIST) { entry ->
                 val viewModel = viewModel { AlarmRulesViewModel(container.alarmRuleRepository) }
                 val loadRules = rememberLocalNetworkAccess(onReady = viewModel::load)
