@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import hr.foi.tunnelwatch.AppContainer
@@ -33,7 +34,6 @@ fun DashboardRoute(
             container.favouritesRepository
         )
     }
-
 
     LaunchedEffect(selectedGatewayId) {
         dashboardViewModel.loadGateway(selectedGatewayId)
@@ -87,10 +87,19 @@ fun DashboardRoute(
         }
 
         is DashboardGatewayState.Ready -> {
+
             val gateway = state.gateway
 
-            // Dozvola za lokalnu mrežu (Android 17+)
+            // Dozvola za lokalnu mrezu (Android 17+)
             var localNetworkReady by remember(
+                gateway.id,
+                gateway.address,
+                gateway.port
+            ) {
+                mutableStateOf(false)
+            }
+
+            var localNetworkDenied by remember(
                 gateway.id,
                 gateway.address,
                 gateway.port
@@ -101,7 +110,12 @@ fun DashboardRoute(
             val requestLocalNetworkAccess =
                 rememberLocalNetworkAccess(
                     onReady = {
+                        localNetworkDenied = false
                         localNetworkReady = true
+                    },
+                    onDenied = {
+                        localNetworkReady = false
+                        localNetworkDenied = true
                     }
                 )
 
@@ -112,8 +126,6 @@ fun DashboardRoute(
             ) {
                 requestLocalNetworkAccess()
             }
-
-
 
             // Favoriti
             val favourites by dashboardViewModel.favourites
@@ -132,8 +144,8 @@ fun DashboardRoute(
                 }
             }
 
-            // Dohvat dostupnih CAN portova
-            DisposableEffect(
+            // CAN port discovery samo dok je ekran aktivan
+            LifecycleStartEffect(
                 dashboardViewModel,
                 gateway.id,
                 gateway.address,
@@ -144,7 +156,7 @@ fun DashboardRoute(
                     dashboardViewModel.loadCanPorts(gateway)
                 }
 
-                onDispose {
+                onStopOrDispose {
                     dashboardViewModel.stopCanPortDiscovery()
                 }
             }
@@ -167,7 +179,8 @@ fun DashboardRoute(
             val canConnectionState by dashboardViewModel.canConnectionState
                 .collectAsStateWithLifecycle()
 
-            DisposableEffect(
+            // WebSocket samo dok je ekran aktivan
+            LifecycleStartEffect(
                 dashboardViewModel,
                 gateway.id,
                 gateway.address,
@@ -182,25 +195,49 @@ fun DashboardRoute(
                     )
                 }
 
-                onDispose {
+                onStopOrDispose {
                     dashboardViewModel.stopCanWebSocket()
                 }
             }
 
+            // Prikaz poruke ako je dozvola odbijena
+            if (localNetworkDenied) {
+                Column(
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.dashboard_local_network_permission_denied
+                        ),
+                        color = MaterialTheme.colorScheme.error
+                    )
 
+                    Spacer(Modifier.height(12.dp))
 
-            LiveDashboardApp(
-                gateway = gateway,
-                canSignals = canSignals,
-                canConnectionState = canConnectionState,
-                favourites = favourites,
-                onToggleFavourite = { signalId ->
-                    dashboardViewModel.toggleFavourite(signalId)
-                },
-                modifier = Modifier
-            )
-
-
+                    Button(
+                        onClick = {
+                            requestLocalNetworkAccess()
+                        }
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.dashboard_retry_permission
+                            )
+                        )
+                    }
+                }
+            } else {
+                LiveDashboardApp(
+                    gateway = gateway,
+                    canSignals = canSignals,
+                    canConnectionState = canConnectionState,
+                    favourites = favourites,
+                    onToggleFavourite = { signalId ->
+                        dashboardViewModel.toggleFavourite(signalId)
+                    },
+                    modifier = Modifier
+                )
+            }
         }
 
         DashboardGatewayState.NotFound -> {

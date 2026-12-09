@@ -40,6 +40,9 @@
     <string name="dashboard_connection_error">Greška pri povezivanju</string>
 
 
+    <string name="dashboard_local_network_permission_denied">Pristup lokalnoj mreži nije dopušten. Za povezivanje s CAN uređajem potrebno je odobriti dozvolu.</string>
+    <string name="dashboard_retry_permission">Pokušaj ponovno</string>
+
     <!-- Dashboard -->
     <string name="dashboard_title">Live dashboard</string>
     <string name="dashboard_subtitle">Current signal values and connection state</string>
