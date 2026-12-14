@@ -1,6 +1,6 @@
 # TunnelWatch Web
 
-Web application for the site manager: a list of machines and the latest values of their signals. Built with React, TypeScript and Vite; data comes from the TunnelWatch backend (`GET /api/gateways`, `GET /api/gateways/{id}/latest`).
+Web application for the site manager: a list of machines and the latest values of their signals. Built with React, TypeScript and Vite; data comes from the TunnelWatch backend (`GET /api/gateways`, `GET /api/gateways/{id}/latest`), which requires a logged-in user.
 
 ## Requirements
 
@@ -45,13 +45,27 @@ docker compose up -d
 dotnet run --project src/TunnelWatch.Api
 ```
 
+## Login and session
+
+The application opens on the login page. Log in as `admin` with the password set in
+`Seed:AdminPassword` when the backend was configured.
+
+- The token is kept in `sessionStorage`, so closing the tab logs you out.
+- When the token expires the backend answers 401 and the application returns to the login page with
+  the message "Sesija je istekla".
+- **Odjava** is in the header.
+
 ## Routes
 
 | Route | Page |
 |---|---|
+| `/login` | login |
 | `/` | redirects to `/machines` |
 | `/machines` | list of machines |
 | `/machines/:id` | latest signal values of one machine |
+| anything else | not found |
+
+Every route except `/login` is behind `RequireAuth` and redirects to the login page without a token.
 
 ## Scripts
 
@@ -66,8 +80,11 @@ dotnet run --project src/TunnelWatch.Api
 
 | Path | Content |
 |---|---|
-| `src/main.tsx` | entry point, router |
-| `src/App.tsx` | routes |
-| `src/components/` | shared components (layout) |
+| `src/main.tsx` | entry point, router, `AuthProvider` |
+| `src/App.tsx` | routes and route protection (`RequireAuth`) |
 | `src/pages/` | one component per route |
+| `src/components/` | shared components: layout, state messages, status badge |
+| `src/api/` | calls to the backend: login in `auth.ts`, machines and signals in `gateways.ts` |
+| `src/auth/` | token storage and login state (`AuthProvider`) |
+| `src/hooks/` | periodic refresh of the displayed data |
 | `vite.config.ts` | Vite config, `/api` proxy |
