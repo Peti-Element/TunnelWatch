@@ -10,3 +10,10 @@ Thumbs.db
 # Python tools 
 .venv/
 __pycache__/
+
+# PELEMENT-53: Generated CanAppMock build files
+/Software/Tools/CanAppMock/bin/
+/Software/Tools/CanAppMock/obj/
+
+# Local VS Code settings
+/Software/.vscode/settings.json
