@@ -142,5 +142,78 @@ namespace TunnelWatch.Application.Tests.Domain
             Assert.Equal(AlarmState.Active, alarm.State);
             Assert.Null(alarm.ResolvedAt);
         }
+
+
+        [Fact]
+        public void NewAlarm_IsNotAcknowledged()
+        {
+            var alarm = CoolantAlarm();
+
+            Assert.False(alarm.IsAcknowledged);
+            Assert.Null(alarm.AcknowledgedBy);
+            Assert.Null(alarm.AcknowledgedAt);
+        }
+
+        [Fact]
+        public void Acknowledge_ActiveAlarm_StoresUserAndTimeInUtc()
+        {
+            var alarm = CoolantAlarm();
+            var local = new DateTimeOffset(2026, 12, 3, 11, 5, 0, TimeSpan.FromHours(1));
+
+            alarm.Acknowledge(" admin ", local);
+
+            Assert.True(alarm.IsAcknowledged);
+            Assert.Equal("admin", alarm.AcknowledgedBy);
+            Assert.Equal(RaisedAt.AddMinutes(5), alarm.AcknowledgedAt);
+            Assert.Equal(TimeSpan.Zero, alarm.AcknowledgedAt!.Value.Offset);
+            Assert.Equal(AlarmState.Active, alarm.State);
+        }
+
+        [Fact]
+        public void Acknowledge_Twice_ThrowsAndKeepsFirstAcknowledgement()
+        {
+            var alarm = CoolantAlarm();
+            alarm.Acknowledge("admin", RaisedAt.AddMinutes(1));
+
+            Assert.Throws<InvalidOperationException>(() => alarm.Acknowledge("tin", RaisedAt.AddMinutes(2)));
+
+            Assert.Equal("admin", alarm.AcknowledgedBy);
+            Assert.Equal(RaisedAt.AddMinutes(1), alarm.AcknowledgedAt);
+        }
+
+        [Fact]
+        public void Acknowledge_ResolvedAlarm_Throws()
+        {
+            var alarm = CoolantAlarm();
+            alarm.Resolve(RaisedAt.AddMinutes(3));
+
+            Assert.Throws<InvalidOperationException>(() => alarm.Acknowledge("admin", RaisedAt.AddMinutes(4)));
+
+            Assert.False(alarm.IsAcknowledged);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Acknowledge_WithoutUser_Throws(string username)
+        {
+            var alarm = CoolantAlarm();
+
+            Assert.Throws<ArgumentException>(() => alarm.Acknowledge(username, RaisedAt.AddMinutes(1)));
+
+            Assert.False(alarm.IsAcknowledged);
+        }
+
+        [Fact]
+        public void AcknowledgedAlarm_KeepsAcknowledgementWhenResolved()
+        {
+            var alarm = CoolantAlarm();
+            alarm.Acknowledge("admin", RaisedAt.AddMinutes(1));
+
+            alarm.Resolve(RaisedAt.AddMinutes(3));
+
+            Assert.Equal(AlarmState.Resolved, alarm.State);
+            Assert.Equal("admin", alarm.AcknowledgedBy);
+        }
     }
 }

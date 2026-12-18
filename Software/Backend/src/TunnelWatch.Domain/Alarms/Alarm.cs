@@ -17,6 +17,9 @@ namespace TunnelWatch.Domain.Alarms
         public DateTimeOffset RaisedAt { get; private set; }
         public DateTimeOffset? ResolvedAt { get; private set; }
         public bool IsSimulated { get; private set; }
+        public string? AcknowledgedBy { get; private set; }
+        public DateTimeOffset? AcknowledgedAt { get; private set; }
+        public bool IsAcknowledged => AcknowledgedAt is not null;
 
         public Alarm(int ruleId, string gatewayId, string signalName, double value, string? unit, AlarmSeverity severity, DateTimeOffset raisedAt, bool isSimulated)
         {
@@ -67,6 +70,28 @@ namespace TunnelWatch.Domain.Alarms
 
             State = AlarmState.Resolved;
             ResolvedAt = resolvedAt.ToUniversalTime();
+        }
+
+
+        /// <summary>
+        /// Bilježi tko je i kada potvrdio alarm. Potvrditi se može samo aktivan alarm, i to samo jednom.
+        /// </summary>
+        public void Acknowledge(string username, DateTimeOffset acknowledgedAt)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(username);
+
+            if (State != AlarmState.Active)
+            {
+                throw new InvalidOperationException("Potvrditi se može samo aktivan alarm.");
+            }
+
+            if (IsAcknowledged)
+            {
+                throw new InvalidOperationException("Alarm je već potvrđen.");
+            }
+
+            AcknowledgedBy = username.Trim();
+            AcknowledgedAt = acknowledgedAt.ToUniversalTime();
         }
     }
 }

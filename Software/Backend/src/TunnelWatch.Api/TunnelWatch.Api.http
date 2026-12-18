@@ -69,3 +69,29 @@ DELETE {{TunnelWatch.Api_HostAddress}}/api/rules/1
 ### Aktivni alarmi, najnoviji prvi
 GET {{TunnelWatch.Api_HostAddress}}/api/alarms/active
 Accept: application/json
+
+### Prijava: token iz odgovora zalijepi u @token ispod
+POST {{TunnelWatch.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "<lozinka iz Seed:AdminPassword>"
+}
+
+@token = <zalijepi token>
+
+### Povijest alarma: svi alarmi, od najnovijeg
+GET {{TunnelWatch.Api_HostAddress}}/api/alarms
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Povijest alarma: riješeni kritični alarmi uređaja tdce-sim u prosincu 2026.
+GET {{TunnelWatch.Api_HostAddress}}/api/alarms?gatewayId=tdce-sim&severity=Critical&state=Resolved&from=2026-12-01T00:00:00Z&to=2027-01-01T00:00:00Z
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Potvrda alarma 1: drugi put vraća 409 "Alarm je već potvrđen"
+POST {{TunnelWatch.Api_HostAddress}}/api/alarms/1/acknowledge
+Accept: application/json
+Authorization: Bearer {{token}}
