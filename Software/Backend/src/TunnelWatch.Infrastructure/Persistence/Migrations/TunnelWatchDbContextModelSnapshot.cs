@@ -31,6 +31,15 @@ namespace TunnelWatch.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTimeOffset?>("AcknowledgedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acknowledged_at");
+
+                    b.Property<string>("AcknowledgedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("acknowledged_by");
+
                     b.Property<string>("GatewayId")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -81,6 +90,9 @@ namespace TunnelWatch.Infrastructure.Persistence.Migrations
                         .HasColumnName("value");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RaisedAt")
+                        .HasDatabaseName("ix_alarms_raised_at");
 
                     b.HasIndex("RuleId")
                         .IsUnique()

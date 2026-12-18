@@ -24,9 +24,13 @@ namespace TunnelWatch.Infrastructure.Persistence.Configurations
             builder.Property(a => a.Unit).HasColumnName("unit").HasMaxLength(50);
             builder.Property(a => a.Severity).HasColumnName("severity").HasConversion<string>().HasMaxLength(20);
             builder.Property(a => a.IsSimulated).HasColumnName("is_simulated");
+            builder.Property(a => a.AcknowledgedBy).HasColumnName("acknowledged_by").HasMaxLength(100);
+            builder.Property(a => a.AcknowledgedAt).HasColumnName("acknowledged_at");
+            builder.Ignore(a => a.IsAcknowledged);
             builder.HasOne<AlarmRule>().WithMany().HasForeignKey(a => a.RuleId).OnDelete(DeleteBehavior.SetNull);
             builder.HasIndex(a => a.RuleId).IsUnique().HasFilter("state = 'Active'").HasDatabaseName("ix_alarms_rule_id_active");
             builder.HasIndex(a => new { a.RuleId, a.ResolvedAt }).HasDatabaseName("ix_alarms_rule_id_resolved_at");
+            builder.HasIndex(a => a.RaisedAt).HasDatabaseName("ix_alarms_raised_at");
         }
     }
 }
