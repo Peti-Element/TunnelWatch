@@ -1,5 +1,6 @@
 package hr.foi.tunnelwatch.ui.dashboard
 
+import android.os.SystemClock
 import hr.foi.tunnelwatch.data.FavouritesRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,8 +18,12 @@ import hr.foi.tunnelwatch.ws.CanAppPortsClient
 import android.util.Log
 import hr.foi.tunnelwatch.core.signals.DecodedSignal
 import hr.foi.tunnelwatch.core.signals.CanConnectionState
+import hr.foi.tunnelwatch.core.signals.SignalFreshness
+import hr.foi.tunnelwatch.core.signals.displayedConnectionState
 import hr.foi.tunnelwatch.ws.CanAppWebSocketClient
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 
 
@@ -49,7 +54,8 @@ data class SelectedCanPort(
 class DashboardViewModel(
     private val gatewayRepository: GatewayRepository,
     private val canAppPortsClient: CanAppPortsClient,
-    private val favouritesRepository: FavouritesRepository
+    private val favouritesRepository: FavouritesRepository,
+    now: () -> Long = SystemClock::elapsedRealtime
 ) : ViewModel() {
 
 
@@ -108,20 +114,40 @@ class DashboardViewModel(
         CanConnectionState.CONNECTING
     )
 
-    val canConnectionState: StateFlow<CanConnectionState> =
-        _canConnectionState
-
     private val _canSignals =
         MutableStateFlow<List<DecodedSignal>>(emptyList())
 
     val canSignals: StateFlow<List<DecodedSignal>> =
         _canSignals
 
+    private val freshness = SignalFreshness(now)
+
+    private val ticker = flow {
+        while (true) { emit(Unit); delay(1_000L) }
+    }
+
+    val canConnectionState: StateFlow<CanConnectionState> =
+        combine(_canConnectionState, _canSignals, ticker) { socketState, signals, _ ->
+            val hasFreshData = signals.any {!freshness.isStale("${it.port}:${it.tag}")}
+            displayedConnectionState(socketState, hasFreshData)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CanConnectionState.CONNECTING)
+
+    val staleSignalIds: StateFlow<Set<String>> =
+        combine(_canSignals, ticker) { signals, _ ->
+            signals
+                .map { "${it.port}:${it.tag}" }
+                .filter { freshness.isStale(it) }
+                .toSet()
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     private val canWebSocketClient = CanAppWebSocketClient(
         onConnectionState = { state ->
             _canConnectionState.value = state
         },
         onSignals = { incomingSignals ->
+            incomingSignals.forEach {
+                freshness.onReceived("${it.port}:${it.tag}")
+            }
+
             val existingSignals = _canSignals.value.associateBy {
                 "${it.port}:${it.tag}"
             }
