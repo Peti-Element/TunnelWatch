@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import hr.foi.tunnelwatch.AppContainer
 import hr.foi.tunnelwatch.LiveDashboardApp
 import hr.foi.tunnelwatch.R
+import hr.foi.tunnelwatch.ui.common.NetworkAvailableEffect
 import hr.foi.tunnelwatch.ui.common.rememberLocalNetworkAccess
 
 @Composable
@@ -198,6 +199,10 @@ fun DashboardRoute(
                 onStopOrDispose {
                     dashboardViewModel.stopCanWebSocket()
                 }
+            }
+
+            NetworkAvailableEffect(dashboardViewModel) {
+                dashboardViewModel.onNetworkAvailable()
             }
 
             // Prikaz poruke ako je dozvola odbijena

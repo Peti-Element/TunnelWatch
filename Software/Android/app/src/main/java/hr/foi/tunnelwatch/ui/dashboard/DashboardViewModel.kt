@@ -327,7 +327,11 @@ class DashboardViewModel(
         }
     }
 
-
+    fun onNetworkAvailable() {
+        if(_canConnectionState.value == CanConnectionState.ERROR ){
+            retryConnection()
+        }
+    }
 
     fun retryConnection() {
         val ready = _gatewayState.value as? DashboardGatewayState.Ready ?: return
@@ -337,7 +341,7 @@ class DashboardViewModel(
             loadCanPorts(ready.gateway)
         }
     }
-    
+
     fun stopCanPortDiscovery() {
         canPortsJob?.cancel()
         canPortsJob = null
