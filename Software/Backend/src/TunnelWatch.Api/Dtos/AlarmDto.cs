@@ -13,6 +13,8 @@ namespace TunnelWatch.Api.Dtos
         DateTimeOffset RaisedAt,
         DateTimeOffset? ResolvedAt,
         AlarmState State,
-        bool IsSimulated
+        bool IsSimulated,
+        string? AcknowledgedBy,
+        DateTimeOffset? AcknowledgedAt
     );
 }

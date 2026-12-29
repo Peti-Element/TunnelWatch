@@ -9,5 +9,7 @@ namespace TunnelWatch.Application.Alarms
         Task<DateTimeOffset?> GetLastResolvedAtAsync(int ruleId, CancellationToken cancellationToken);
         Task AddAsync(Alarm alarm, CancellationToken cancellationToken);
         Task SaveChangesAsync(CancellationToken cancellationToken);
+        Task<IReadOnlyList<Alarm>> GetHistoryAsync(AlarmHistoryFilter filter, CancellationToken cancellationToken);
+        Task<Alarm?> FindAsync(int id, CancellationToken cancellationToken);
     }
 }

@@ -39,6 +39,7 @@ builder.Services.AddSingleton(new SimulatedGatewayDetector(simulatedGatewayPrefi
 builder.Services.AddSingleton<AlarmConditionTracker>();
 builder.Services.AddScoped<AlarmEvaluationService>();
 builder.Services.AddScoped<RuleChangeHandler>();
+builder.Services.AddScoped<AlarmAcknowledgementService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<LoginService>();
 
