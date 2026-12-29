@@ -10,11 +10,12 @@ import okhttp3.WebSocketListener
 import hr.foi.tunnelwatch.ws.parsers.CanAppMessageParser
 import hr.foi.tunnelwatch.core.signals.DecodedSignal
 import hr.foi.tunnelwatch.core.signals.CanConnectionState
-
+import hr.foi.tunnelwatch.core.signals.reconnectDelayMillis
 
 
 class CanAppWebSocketClient(
     private val onConnectionState: (CanConnectionState) -> Unit = {},
+    private val onReconnectAttempt: (Int) -> Unit = {},
     private val onSignals: (List<DecodedSignal>) -> Unit
 ) {
 
@@ -24,6 +25,8 @@ class CanAppWebSocketClient(
     private var webSocket: WebSocket? = null
     private var reconnectRunnable: Runnable? = null
     private var currentEndpoint: String? = null
+
+    private var attempt = 0
     private var lastState: CanConnectionState? = null
 
     @Volatile
@@ -67,7 +70,9 @@ class CanAppWebSocketClient(
             currentEndpoint != endpoint
         ) return
 
-        updateState(CanConnectionState.CONNECTING)
+        if(attempt == 0) {
+            updateState(CanConnectionState.CONNECTING)
+        }
 
         val request = Request.Builder()
             .url(endpoint)
@@ -91,6 +96,7 @@ class CanAppWebSocketClient(
                             "WebSocket povezan!"
                         )
 
+                        attempt = 0
                         updateState(
                             CanConnectionState.WAITING_FOR_DATA
                         )
@@ -175,7 +181,6 @@ class CanAppWebSocketClient(
         )
     }
 
-    // Ponovni pokušaj nakon 3 sekunde
     private fun scheduleReconnect(endpoint: String) {
         if (manuallyDisconnected ||
             currentEndpoint != endpoint
@@ -191,23 +196,32 @@ class CanAppWebSocketClient(
             if (!manuallyDisconnected &&
                 currentEndpoint == endpoint
             ) {
-                Log.d(
-                    "TunnelWatchWS",
-                    "Pokušavam ponovno povezivanje..."
-                )
-
                 openConnection(endpoint)
             }
         }
 
         reconnectRunnable = runnable
 
-        Log.d(
-            "TunnelWatchWS",
-            "Novi pokušaj za 3 sekunde."
-        )
+        onReconnectAttempt(++attempt)
+        val delayMillis = reconnectDelayMillis(attempt)
+        Log.d("TunnelWatchWS", "Pokušaj $attempt za $delayMillis ms.")
+        handler.postDelayed(runnable, delayMillis)
+    }
 
-        handler.postDelayed(runnable, 3000L)
+    fun retryNow() {
+        val endpoint = currentEndpoint ?: return
+
+        reconnectRunnable?.let {
+            handler.removeCallbacks(it)
+        }
+        reconnectRunnable = null
+
+        attempt = 0
+
+        webSocket?.cancel()
+        webSocket = null
+
+        openConnection(endpoint)
     }
 
     fun disconnect() {
@@ -227,5 +241,6 @@ class CanAppWebSocketClient(
 
         webSocket = null
         lastState = null
+        attempt = 0
     }
 }
