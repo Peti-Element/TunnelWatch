@@ -139,6 +139,10 @@ class DashboardViewModel(
                 .filter { freshness.isStale(it) }
                 .toSet()
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    private val _reconnectAttempt = MutableStateFlow(0)
+    val reconnectAttempt = _reconnectAttempt.asStateFlow()
+
     private val canWebSocketClient = CanAppWebSocketClient(
         onConnectionState = { state ->
             _canConnectionState.value = state
@@ -158,7 +162,10 @@ class DashboardViewModel(
 
             _canSignals.value =
                 (existingSignals + updatedSignals).values.toList()
-        }
+        },
+        onReconnectAttempt = { attempt ->
+            _reconnectAttempt.value = attempt
+        },
     )
 
     fun startCanWebSocket(gateway: Gateway, canPort: String) {
@@ -320,7 +327,20 @@ class DashboardViewModel(
         }
     }
 
+    fun onNetworkAvailable() {
+        if(_canConnectionState.value == CanConnectionState.ERROR ){
+            retryConnection()
+        }
+    }
 
+    fun retryConnection() {
+        val ready = _gatewayState.value as? DashboardGatewayState.Ready ?: return
+        if (_selectedCanPort.value != null)
+            canWebSocketClient.retryNow()
+        else{
+            loadCanPorts(ready.gateway)
+        }
+    }
 
     fun stopCanPortDiscovery() {
         canPortsJob?.cancel()
